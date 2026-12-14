@@ -63,7 +63,7 @@
 - [x] a. 설치: tarball 3개 `vendor/sharpening/` 복사, `lucide-react` 추가, `radix-ui` 1.8.4 · `tailwindcss` 4.3.5 갱신. 설치 뒤 tsc 0 · test 109 pass · build 통과
 - [x] b. 조사(Workflow): 기능 목록 104개 · 컴포넌트 대응 · 배치안 · 교차 검증(지적 15건, blocker 0)
 - [x] c. 결정 정리(`decisions.md` D-1 ~ D-29)
-- [ ] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider
+- [x] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider · 공용 보조 파일(`popover-anchor` · `group-swatch` · `swatch-radio-item`) · 문구 키 8개. tsc 0 · test 109 pass · eslint 0 · build 통과
 - [ ] e. 화면 묶음 병렬 구현(셸 · 그리드 · 오버레이 · AI · 마케팅 · 로그인)
 - [ ] f. 통합 · 옛 `shared/ui` 와 미사용 의존성 정리
 - [ ] g. 리뷰(Sharpening 규칙 · 기능 회귀) 반영

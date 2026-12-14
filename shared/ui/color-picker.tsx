@@ -1,8 +1,9 @@
 'use client'
 
-import { cn } from '@/shared/lib/utils'
 import type { FC } from 'react'
-import { EVENT_COLORS, type EventColor } from '@/shared/constant/color'
+import { RadioGroup } from '@sharpening/shadcn/components/radio-group'
+import { EVENT_COLOR_LABEL, EVENT_COLORS, isEventColor, type EventColor } from '@/shared/constant/color'
+import { SwatchRadioItem } from '@/shared/ui/swatch-radio-item'
 
 type ColorPickerProps = {
     value?: string
@@ -10,20 +11,14 @@ type ColorPickerProps = {
     label?: string
 }
 
-export const ColorPicker: FC<ColorPickerProps> = ({ value, onChange, label }) => {
-    return (
-        <div className='flex flex-wrap gap-1.5' role='radiogroup' aria-label={label}>
-            {EVENT_COLORS.map((color) => (
-                <button
-                    key={color}
-                    type='button'
-                    role='radio'
-                    aria-checked={value === color}
-                    aria-label={color.replace('bg-', '').replace('-500', '')}
-                    className={cn('h-6 w-6 rounded-full transition-shadow', color, value === color && 'ring-2 ring-offset-2 ring-foreground')}
-                    onClick={() => onChange(color)}
-                />
-            ))}
-        </div>
-    )
-}
+export const ColorPicker: FC<ColorPickerProps> = ({ value, onChange, label }) => (
+    <RadioGroup
+        value={value ?? ''}
+        onValueChange={(next) => isEventColor(next) && onChange(next)}
+        aria-label={label}
+        className='flex flex-wrap gap-1.5'>
+        {EVENT_COLORS.map((color) => (
+            <SwatchRadioItem key={color} value={color} colorClass={color} label={EVENT_COLOR_LABEL[color]} />
+        ))}
+    </RadioGroup>
+)

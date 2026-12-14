@@ -68,6 +68,14 @@ export const ko: CalendarLocale = {
     learnMore: '더 알아보기',
     freeToUse: '무료로 사용할 수 있습니다.',
     tryNow: '시작해보세요',
+    prevMonth: '이전 달',
+    nextMonth: '다음 달',
+    openSidebar: '사이드바 열기',
+    close: '닫기',
+    calendarNavigation: '달력 이동',
+    calendarGrid: '월간 달력',
+    resizeStart: '시작일 조절',
+    resizeEnd: '종료일 조절',
 }
 
 export const en: CalendarLocale = {
@@ -138,6 +146,14 @@ export const en: CalendarLocale = {
     learnMore: 'Learn More',
     freeToUse: 'Free to use.',
     tryNow: 'Get Started',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    openSidebar: 'Open sidebar',
+    close: 'Close',
+    calendarNavigation: 'Calendar navigation',
+    calendarGrid: 'Monthly calendar',
+    resizeStart: 'Resize start',
+    resizeEnd: 'Resize end',
 }
 
 export const ja: CalendarLocale = {
@@ -208,6 +224,14 @@ export const ja: CalendarLocale = {
     learnMore: '詳しく見る',
     freeToUse: '無料でご利用いただけます。',
     tryNow: '始めましょう',
+    prevMonth: '前の月',
+    nextMonth: '次の月',
+    openSidebar: 'サイドバーを開く',
+    close: '閉じる',
+    calendarNavigation: 'カレンダー移動',
+    calendarGrid: '月間カレンダー',
+    resizeStart: '開始日を調整',
+    resizeEnd: '終了日を調整',
 }
 
 export const locales = { ko, en, ja } as const

@@ -152,6 +152,14 @@ export type CalendarLocale = {
     learnMore: string
     freeToUse: string
     tryNow: string
+    prevMonth: string
+    nextMonth: string
+    openSidebar: string
+    close: string
+    calendarNavigation: string
+    calendarGrid: string
+    resizeStart: string
+    resizeEnd: string
 }
 
 export type CalendarEventResponse = {

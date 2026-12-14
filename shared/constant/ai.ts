@@ -15,6 +15,7 @@ export const AI_CONTEXT_FUTURE_MONTHS = 12
 export const AI_PANEL_MIN_WIDTH = 320
 export const AI_PANEL_MAX_WIDTH = 640
 export const AI_PANEL_DEFAULT_WIDTH = 400
+export const AI_PANEL_INLINE_MEDIA_QUERY = '(min-width: 64rem)'
 
 export const AI_SYSTEM_PROMPT = [
     '당신은 사용자의 캘린더 일정을 도와주는 비서입니다.',
