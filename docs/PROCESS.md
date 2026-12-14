@@ -54,3 +54,18 @@
 - 2026-07-10: 작업 4(AI) 재작업 — 원격 hub 계약 재정렬(providers/models/completions·stream), 프로바이더 status(active) 게이팅·모델 선택 UI. test 106 pass. 커밋 28ad835.
 - 2026-07-10: 모델 목록에 GPT-5.1 계열 구모델만 노출되던 문제는 hub 측 원인(codex client_version 구버전·fallback·캐시 stale)으로 확인 — hyun-hub 에서 수정(client_version 0.144.1, fallback 은 현행 Codex 라인업 전체 7종, 기본 조회는 API 응답 전체 노출, 캐시 자동 갱신은 사용자 결정으로 미도입). 이 레포 코드 변경 없음. **hub 배포 완료 후** "모델 새로고침"으로 캐시를 교체해야 전체 라인업이 노출됨.
 - 2026-07-10: 모델 새로고침 버튼이 빈 목록일 때만 노출되어 구모델 캐시 상태에선 갱신 불가 → ai-chat-panel 에서 상시 노출(목록 있으면 아이콘 버튼, 비면 라벨 버튼)로 수정 + 첫 컴포넌트 테스트 3건 추가(109 pass).
+
+## 작업 7 — Sharpening 재디자인 (2026-12-14 착수)
+
+> 합의: [docs/acknowledge/2026-12-14-sharpening-redesign.md](./acknowledge/2026-12-14-sharpening-redesign.md) · 브랜치 `feat/sharpening-redesign` · 조사 · 결정: [docs/memory/sharpening-redesign/](./memory/sharpening-redesign/)
+> 기준선(시작 전): `bunx tsc --noEmit` 오류 0 · `bun test` 109 pass · eslint 경고 3건(테스트 파일) · `bun run build` 통과
+
+- [x] a. 설치: tarball 3개 `vendor/sharpening/` 복사, `lucide-react` 추가, `radix-ui` 1.8.4 · `tailwindcss` 4.3.5 갱신. 설치 뒤 tsc 0 · test 109 pass · build 통과
+- [ ] b. 조사(Workflow): 기능 목록 · 컴포넌트 대응 · 배치안 · 교차 검증
+- [ ] c. 결정 정리(`decisions.md`)
+- [ ] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider
+- [ ] e. 화면 묶음 병렬 구현(셸 · 그리드 · 오버레이 · AI · 마케팅 · 로그인)
+- [ ] f. 통합 · 옛 `shared/ui` 와 미사용 의존성 정리
+- [ ] g. 리뷰(Sharpening 규칙 · 기능 회귀) 반영
+- [ ] h. 화면 확인(폭 380 ~ 1920px, 라이트 · 다크)
+- [ ] i. 결과 기록(`docs/history` · `docs/quality-assurance`)
