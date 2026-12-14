@@ -1,12 +1,13 @@
 # 합의 — Sharpening 재디자인 (2026-12-14)
 
-브랜치: `feat/sharpening-redesign`(`vercel` 의 `bcb792d` 에서 분기). 운영 브랜치 `vercel` 병합과 push 는 사용자 확인 뒤에 한다.
+브랜치: `feat/sharpening-redesign`(`vercel` 의 `bcb792d` 에서 분기). 전부 끝나면 운영 브랜치 `vercel` 로 병합한다(사용자 지시 4번).
 
 ## 사용자 지시
 
 1. Sharpening 디자인 시스템(`/Users/hyunseokbyun/development/sharpning`)으로 현재 캘린더의 디자인을 바꾼다.
 2. 변환 기준 예제는 mail(`/Users/hyunseokbyun/development/mail`)이다. 사용자가 잘 변환됐다고 평가한 저장소이므로 방식과 수준을 따른다.
 3. 메인 세션(fable)은 조율만 한다. 서브에이전트(Agent)는 쓰지 않고 Workflow 로 진행하며, 에이전트 모델은 opus 와 sonnet 을 일의 성격에 맞게 나눈다.
+4. (작업 중 추가) 다 끝나면 병합까지 한다 → 구현 · 리뷰 · 화면 확인이 끝난 뒤 `feat/sharpening-redesign` 을 `vercel` 로 병합한다.
 
 ## 메인 세션 결정 (지시 범위 안)
 
@@ -19,7 +20,7 @@
 | A-5 | 글꼴 | `next/font/local` 의 M PLUS 1 Code · Nanum Gothic 을 지우고 Sharpening 글꼴 목록(`--sp-font-sans`, `--sp-font-mono`)을 쓴다 | mail D-2. 토큰 값을 앱에서 덮어쓰지 않는다 |
 | A-6 | 아이콘 | 앱 코드는 hugeicons 유지. 패키지 내부의 lucide 는 그대로 둔다 | mail D-12 |
 | A-7 | 그룹 색 | 그룹 색은 서버에 Tailwind 클래스 문자열(`bg-red-500` 등 9종)로 저장된 데이터다. 저장 값과 API 계약은 바꾸지 않고 표시 방식만 Sharpening 규칙 안에서 정한다 | 백엔드 변경은 범위 밖 |
-| A-8 | 브랜치 · 커밋 | 작업 브랜치에서 단계마다 커밋한다. push 는 하지 않고 끝에 묻는다. 메시지는 최근 히스토리대로 영어 Conventional Commits | `2026-07-10-hub-sync-decisions.md` 12번(push 는 별도 요청 시). `vercel` push 는 운영 배포다 |
+| A-8 | 브랜치 · 커밋 · 병합 | 작업 브랜치에서 단계마다 커밋한다. 메시지는 최근 히스토리대로 영어 Conventional Commits. 끝나면 mail 과 같은 순서로 병합한다: 작업 브랜치 push → Vercel 프리뷰 빌드 통과 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인 | 사용자 지시 4번. `vercel` push 는 운영 배포이므로 검증이 모두 끝난 뒤에만 한다. 병합 지시가 `2026-07-10-hub-sync-decisions.md` 12번(push 는 별도 요청 시)의 요청에 해당한다 |
 | A-9 | 진행 순서 | 조사(기능 목록 · 컴포넌트 대응 · 배치안) → 결정 → 기반(테마 · 전역 연결) → 화면 묶음 병렬 → 통합 · 정리 → 리뷰 → 화면 확인 | mail 진행 방식 |
 
 세부 결정(컴포넌트 대응, 배치, 로컬 유지 목록)은 조사 결과가 나온 뒤 `docs/memory/sharpening-redesign/decisions.md` 에 쓴다.

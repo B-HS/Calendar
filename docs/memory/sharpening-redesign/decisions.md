@@ -1,0 +1,69 @@
+# Sharpening 재디자인 — 결정 사항 (2026-12-15)
+
+이 폴더의 조사 문서 3개(`feature-inventory.md` 기능 목록, `component-mapping.md` 컴포넌트 대응 · 전역 연결, `layout-spec.md` 배치안 · 구현 묶음)와 교차 검증 결과(지적 15건, blocker 0) 위에 메인 세션이 내린 결정이다. 문서끼리 다르면 **이 문서 → `layout-spec.md` → `component-mapping.md`** 순서로 따른다. 사용자 지시와 전제의 정본은 [../../acknowledge/2026-12-14-sharpening-redesign.md](../../acknowledge/2026-12-14-sharpening-redesign.md)(A-1 ~ A-9)다.
+
+## 원칙
+
+- 기존 기능은 전부 쓸 수 있어야 한다. 기준은 `feature-inventory.md` 의 F-001 ~ F-104 와 `layout-spec.md` 9절 기능 보존 표다.
+- 월 그리드의 절대 배치 수식과 상수는 건드리지 않는다. `layout-spec.md` 3-1 불변 목록(`EVENT_HEIGHT` · `EVENT_GAP` · `MAX_VISIBLE_LANES` · `COLUMN_WIDTH_PERCENT`, `28` 과 `top-7`, `data-week-row`, 막대의 role · listeners, dnd id · data)이 기준이다.
+- Sharpening 규칙의 정본은 `/Users/hyunseokbyun/development/sharpning/docs/ai/RULES.md`, 함정은 `PITFALLS.md`, 완료 점검은 `CHECKLIST.md` 다.
+
+## 결정
+
+| # | 주제 | 결정 | 근거 |
+| --- | --- | --- | --- |
+| D-1 | 그룹 색 표시 | 일정 막대 · 드래그 복제본 · 리사이즈 미리보기는 카드 바탕 + 저장된 색 클래스의 옅은 색 층(15%) + 시작 쪽 4px 색 띠 + `text-foreground`. 저장 문자열은 조합하지 않고 그대로 쓴다. 색 구분이 약하면 화면 확인에서 색 층 농도만 조정한다 | `layout-spec.md` 3-5, 12절 Q-1. 흰 글자를 500 채움에 얹으면 9색 중 indigo 만 4.5:1 을 넘는다(amber 2.15). A-7 |
+| D-2 | AI 패널 분기 | `lg`(1024px) 이상 인라인, 미만은 오른쪽 Sheet | Q-2, mail 과 같음 |
+| D-3 | 선택된 막대 | 1px `signal` 안쪽 아웃라인으로 표시하고 `focus-visible:outline-ring` 을 함께 둬 포커스와 구분한다 | Q-3, 교차 검증 I-03(PITFALLS F-09) |
+| D-4 | 모바일 내보내기 | 모바일 사이드바 Sheet 에 내보내기를 넣지 않는다(지금도 없음). 알려진 공백으로 보고한다 | Q-4, A-1 |
+| D-5 | 한글 조합 중 Enter | AI 입력, 그룹 이름 입력, 편집 팝오버 제목 세 곳 모두 `if (e.nativeEvent.isComposing) return` 을 둔다 | Q-5, I-01. 다시 쓰는 파일의 한 줄 수정 |
+| D-6 | framer-motion | 지운다. 홈 · 소개 · 로그인은 정적으로 그린다. `shared/constant/motion.ts` 도 쓰임이 없어지면 지운다 | Q-6. 기본값이 reduced-motion 을 무시하고 길이가 120 ~ 180ms 규칙의 3 ~ 5배 |
+| D-7 | 주말 색 | 일요일 `text-destructive`, 토요일 `text-info`. 요일 줄은 `bg-card` 에 둔다. RULES 3절(상태색은 의미가 있을 때만)과 부딪히지만 한국 달력의 관례 표기를 의미로 보고 받아들인다 | Q-7, I-14. 라이트 `bg-card` 에서 4.76 · 5.40 |
+| D-8 | 헤더 브랜드 칸 | `md` 이상에서 정적 `bcalendar` 칸(`w-rail`)을 둔다. 링크가 아니다 | Q-8. 사이드바 수직선을 헤더까지 잇는다 |
+| D-9 | 월 제목 크기 | `text-sm font-semibold` | Q-9 |
+| D-10 | 그리드 키 처리 | (1) 이벤트 target 이 그리드 DOM 자손이 아니면 `onKeyDown` 을 일찍 끝낸다. (2) 상세 · 편집 팝오버의 `onEscapeKeyDown` 에서 `selectEvent(null)` 을 불러 지금의 "Esc = 선택 해제 + 닫기"를 지킨다. (3) 일정 메뉴가 닫힌 뒤 편집 팝오버를 여는 경우가 아니면 그리드로 포커스를 돌려 방향키 · Delete 가 계속 듣게 한다 | Q-10, I-07, I-08 |
+| D-11 | 날짜 서랍 | 모든 폭에서 아래 Drawer, `sm` 이상 가운데 `max-w-xl` | Q-11 |
+| D-12 | 접근성 이름 | 다시 쓰는 파일의 영어 고정 이름을 한국어 문구 키로 바꾼다. 새 키 8개는 `ko` · `en` · `ja` 에 함께 넣는다 | Q-12, i18n 키 일치 테스트 |
+| D-13 | 삭제 확인 | 일정 · 그룹 삭제 확인은 `AlertDialog` | `component-mapping.md` Q-4 |
+| D-14 | 색 선택기 | 패키지 `RadioGroup` + 로컬 `SwatchRadioItem`. 선택 상태는 바깥 1px 링으로만 보인다: `data-[state=checked]:border-transparent` 를 더하고 가운데 점은 숨긴다 | `component-mapping.md` Q-6, I-04 |
+| D-15 | 견본 반경 | 비대화형 `GroupSwatch` 는 `rounded-none`, 누르는 `SwatchRadioItem` 은 컨트롤 반경 | I-10 |
+| D-16 | 홈 강조 단어 | `text-signal` | `component-mapping.md` Q-8 |
+| D-17 | 드래그 복제본 | 그림자 없이 `bg-popover` + 테두리 | RULES 4절 그림자 허용 목록 |
+| D-18 | 더하지 않는 것 | AI 손잡이 키보드 조절, 아이콘 버튼 툴팁, 팔레트 · 반경 선택 UI, 사이드바 접기 | A-1. `TooltipProvider` 만 둔다 |
+| D-19 | 숫자 표기 | 전역 `* { tabular-nums }` 대신 `<body className='tabular-nums'>` 하나로 상속시킨다. 포털로 그려지는 대화상자 · 팝오버 · 서랍도 body 아래라 함께 받는다. 표면마다 따로 주지 않아도 된다 | I-05. `font-variant-numeric` 은 상속 속성 |
+| D-20 | 그룹 폼의 색 상태 | `useState<string>` 으로 두고 `group.color` 를 캐스트 없이 그대로 넣는다. 9색 밖의 저장 값은 선택 표시만 비고 저장 값은 보존된다 | I-02, A-7 |
+| D-21 | 그룹 목록 스크롤 | 패키지 `ScrollArea` 대신 `div.min-h-0.flex-1.overflow-y-auto` 로 그린다 | I-09. Radix ScrollArea 의 `display: table` 래퍼 안에서는 `truncate` 가 동작하지 않는다 |
+| D-22 | 로딩 스켈레톤 | 루트 `overflow-hidden`, 본문 행 `min-h-0 flex-1`, 격자 영역 `min-h-0 flex-1 overflow-hidden` 으로 넘침을 가둔다 | I-06 |
+| D-23 | AI 토글 | 패키지 `Toggle size='bar'` 에 `text-foreground` 를 더하고 아이콘에 `aria-hidden='true'` | I-13, mail 헤더와 같음 |
+| D-24 | 폼 구현 | 일정 폼 · 그룹 폼은 `useState` + zod `safeParse` 를 유지한다. react-hook-form 을 들이지 않는다 | I-14, A-1. 오류 키(`title` · `endDate` · `endTime`) 계약 유지 |
+| D-25 | 상세 팝오버 | 조건 렌더를 유지한다. 닫힘 모션은 없다 | I-12, props 계약 유지 |
+| D-26 | 유지하는 현행 동작 | 활성 프로바이더 · 모델이 없을 때 보내기를 누르면 입력만 비워지는 동작, token 없이 CalDAV 버튼이 반응하지 않는 동작은 그대로 둔다(보고만) | I-15, A-1 |
+| D-27 | Toaster | 패키지 `Toaster` 를 쓰고 `richColors` · `toastOptions` 를 주지 않는다. `toast()` 호출 16곳은 그대로다 | `component-mapping.md` 4-2 |
+| D-28 | 경계 · 위치 | Server / Client 경계와 `theme-provider.tsx` 위치는 그대로 둔다 | mail D-4, `component-mapping.md` Q-12 |
+| D-29 | 정리 | 순서: 옛 `shared/ui` 사용처 0건 확인 → 옛 파일 삭제(`button` · `checkbox` · `context-menu` · `dialog` · `drawer` · `input` · `label` · `popover` · `scroll-area` · `separator`) → 전환용 CSS 2줄 삭제 → 의존성 제거(`shadcn` · `tw-animate-css` · `vaul` · `framer-motion`) → `components.json` · `public/fonts/*.woff2` 삭제. `calendar-empty.tsx` · `calendar-error.tsx` 는 재디자인 전부터 쓰이지 않던 파일이라 지우지 않고 패키지 컴포넌트로만 바꿔 둔다(보고) | I-11, `component-mapping.md` Q-13 |
+
+## 교차 검증 지적 처리
+
+| 지적 | 처리 |
+| --- | --- |
+| I-01 | D-5 |
+| I-02 | D-20 |
+| I-03 | D-3 |
+| I-04 | D-14 |
+| I-05 | D-19 |
+| I-06 | D-22 |
+| I-07 | D-10 (2) |
+| I-08 | D-10 (3). 그룹 대화상자가 닫힌 뒤의 포커스 복귀는 묶음 B 가 가장 단순한 방법으로 맞추고 화면 확인 항목에 둔다 |
+| I-09 | D-21 |
+| I-10 | D-15 |
+| I-11 | D-29 |
+| I-12 | D-25 |
+| I-13 | D-23 |
+| I-14 | D-7, D-24 |
+| I-15 | D-26 |
+
+## 진행 순서
+
+`layout-spec.md` 11절을 따른다: 기반(F-1 ~ F-11) → 묶음 A(셸 · 헤더 · 로딩/오류) · B(사이드바 · 그룹 · 내보내기) · C1(월 그리드 · 일정 막대 · 일정 메뉴) · C2(일정 오버레이) · D(AI 패널) · E(홈 · 소개 · 로그인) 병렬 → 통합 → 정리(D-29) → 리뷰(Sharpening 규칙 · 기능 회귀) → 화면 확인(폭 380 ~ 1920px, 라이트 · 다크) → 병합.
+
+모델 배분: 기반 · 묶음 A · 묶음 C1 · 통합 · 리뷰는 opus, 묶음 B · C2 · D · E · 정리는 sonnet.

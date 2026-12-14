@@ -61,11 +61,12 @@
 > 기준선(시작 전): `bunx tsc --noEmit` 오류 0 · `bun test` 109 pass · eslint 경고 3건(테스트 파일) · `bun run build` 통과
 
 - [x] a. 설치: tarball 3개 `vendor/sharpening/` 복사, `lucide-react` 추가, `radix-ui` 1.8.4 · `tailwindcss` 4.3.5 갱신. 설치 뒤 tsc 0 · test 109 pass · build 통과
-- [ ] b. 조사(Workflow): 기능 목록 · 컴포넌트 대응 · 배치안 · 교차 검증
-- [ ] c. 결정 정리(`decisions.md`)
+- [x] b. 조사(Workflow): 기능 목록 104개 · 컴포넌트 대응 · 배치안 · 교차 검증(지적 15건, blocker 0)
+- [x] c. 결정 정리(`decisions.md` D-1 ~ D-29)
 - [ ] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider
 - [ ] e. 화면 묶음 병렬 구현(셸 · 그리드 · 오버레이 · AI · 마케팅 · 로그인)
 - [ ] f. 통합 · 옛 `shared/ui` 와 미사용 의존성 정리
 - [ ] g. 리뷰(Sharpening 규칙 · 기능 회귀) 반영
 - [ ] h. 화면 확인(폭 380 ~ 1920px, 라이트 · 다크)
 - [ ] i. 결과 기록(`docs/history` · `docs/quality-assurance`)
+- [ ] j. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인(사용자 지시 4번)
