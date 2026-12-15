@@ -15,7 +15,16 @@ export const AI_CONTEXT_FUTURE_MONTHS = 12
 export const AI_PANEL_MIN_WIDTH = 320
 export const AI_PANEL_MAX_WIDTH = 640
 export const AI_PANEL_DEFAULT_WIDTH = 400
-export const AI_PANEL_INLINE_MEDIA_QUERY = '(min-width: 64rem)'
+export const AI_PANEL_INLINE_MEDIA_QUERY = '(min-width: 80rem)'
+
+export const AI_MARKDOWN_IMAGE_PATTERN = /!\[([^\]]*)\]\([^)]*\)/g
+
+export const AI_MARKDOWN_CLASS = [
+    'min-w-0 gap-2 text-xs [&>*]:mt-0',
+    '[&_p]:text-xs [&_ul]:text-xs [&_ol]:text-xs',
+    '[&_:is(h1,h2,h3)]:text-sm [&_:is(h4,h5,h6)]:text-xs [&_:is(h1,h2,h3,h4,h5,h6)]:mt-3',
+    '[&_:is(h1,h2,h3,h4,h5,h6)>a]:hidden',
+].join(' ')
 
 export const AI_SYSTEM_PROMPT = [
     '당신은 사용자의 캘린더 일정을 도와주는 비서입니다.',

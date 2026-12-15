@@ -99,6 +99,15 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
         setCurrentMonth(formatDate(date))
     }
 
+    const calendarExport = subscription && (
+        <CalendarExport
+            icsUrl={subscription.icsUrl}
+            caldavUrl={subscription.caldavUrl}
+            caldavToken={subscription.token}
+            subscriptionName={subscription.name}
+        />
+    )
+
     return (
         <Calendar
             events={events}
@@ -120,16 +129,7 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
                 actions={hasAi ? <AiChatToggle isOpen={isAiOpen} onToggle={() => setIsAiOpen((prev) => !prev)} /> : null}
             />
             <div className='flex min-h-0 flex-1'>
-                <CalendarSidebar className='hidden w-rail border-e border-sidebar-border md:flex'>
-                    {subscription && (
-                        <CalendarExport
-                            icsUrl={subscription.icsUrl}
-                            caldavUrl={subscription.caldavUrl}
-                            caldavToken={subscription.token}
-                            subscriptionName={subscription.name}
-                        />
-                    )}
-                </CalendarSidebar>
+                <CalendarSidebar className='hidden w-rail border-e border-sidebar-border md:flex'>{calendarExport}</CalendarSidebar>
                 <main className='relative flex min-w-0 flex-1 flex-col bg-card after:pointer-events-none after:absolute after:inset-0 after:z-40 after:hidden after:border after:border-ring has-[>[role=grid]:focus-visible]:after:block'>
                     <CalendarGrid />
                 </main>
@@ -149,7 +149,7 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
                             </Button>
                         </SheetClose>
                     </SheetHeader>
-                    <CalendarSidebar className='min-h-0 w-full flex-1' />
+                    <CalendarSidebar className='min-h-0 w-full flex-1'>{calendarExport}</CalendarSidebar>
                 </SheetContent>
             </Sheet>
             {hasAi && !isAiInline && <AiChatSheet open={isAiOpen} onOpenChange={setIsAiOpen} today={today} />}
