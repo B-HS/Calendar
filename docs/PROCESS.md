@@ -88,4 +88,4 @@
 - [x] b. 리뷰(opus): 지적 2건(blocker 1: 이미지 구문 중첩 우회로 외부 요청 가능, minor 1: 마크다운 간격) 모두 반영. 결정 D-49
 - [x] c. 화면 재측정: 측정 스크립트를 새 동작에 맞추고 전체 재측정(3,056건과 대표 장면 25개 FAIL 0). tsc 0 · test 131 pass · eslint 경고 3건(기존) · build 통과
 - [x] d. 결과 기록: 검증 결과 문서 4절, 이력 문서 후속 절, 측정 도구 보관본 갱신
-- [ ] e. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인
+- [x] e. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 통과 → `vercel` fast-forward push(`5f1a730..7179a64`, 커밋 5개) → 운영 배포 success, `https://calendar.gumyo.net/login` 200 · `/` 200 · 세션 없는 `/calendar` 는 `/login` 으로 307
