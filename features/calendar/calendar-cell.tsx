@@ -1,5 +1,6 @@
 'use client'
 
+import { DAYS_IN_WEEK, WEEKS_IN_GRID } from '@/shared/constant/calendar'
 import { cn } from '@/shared/lib/utils'
 import { useDroppable } from '@dnd-kit/core'
 import type { FC, MouseEvent } from 'react'
@@ -40,20 +41,21 @@ export const CalendarCell: FC<CalendarCellProps> = ({ date, dayIndex, weekIndex,
             aria-label={dateStr}
             aria-selected={isSelected}
             className={cn(
-                'relative min-h-[120px] border-b border-r p-0.5',
-                !isCurrentMonth && 'bg-muted/30',
-                isOver && 'bg-primary/10',
-                isSelected && 'bg-primary/5',
-                dayIndex === 0 && 'text-red-500',
-                dayIndex === 6 && 'text-blue-500',
+                'relative min-h-[120px] border-e border-b border-border bg-card p-0.5',
+                dayIndex === 0 && 'text-destructive',
+                dayIndex === DAYS_IN_WEEK - 1 && 'border-e-0 text-info',
+                weekIndex === WEEKS_IN_GRID - 1 && 'border-b-0',
+                !isCurrentMonth && 'bg-background',
+                isSelected && 'bg-selection',
+                isOver && 'bg-muted outline-1 -outline-offset-1 outline-signal',
             )}
             onClick={() => selectDate(dateStr)}
             onDoubleClick={handleDoubleClick}>
-            <div className={cn('flex h-6 items-center justify-end px-1 text-xs', !isCurrentMonth && 'text-muted-foreground/50')}>
+            <div className={cn('flex h-6 items-center justify-end px-1 text-xs', !isCurrentMonth && 'text-muted-foreground')}>
                 <span
                     className={cn(
-                        'flex h-5 w-5 items-center justify-center rounded-full',
-                        isTodayDate && 'bg-primary text-primary-foreground font-semibold',
+                        'flex size-5 items-center justify-center',
+                        isTodayDate && 'rounded-[var(--sp-radius-control)] bg-primary font-semibold text-primary-foreground',
                     )}>
                     {date.getDate()}
                 </span>

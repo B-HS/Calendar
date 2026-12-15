@@ -1,89 +1,77 @@
 'use client'
 
-import { cn } from '@/shared/lib/utils'
-import { type FC, useEffect, useRef } from 'react'
+import { Tick02Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuLabel,
+    ContextMenuSeparator,
+    ContextMenuTrigger,
+} from '@sharpening/shadcn/components/context-menu'
+import { type FC, type MouseEvent, type ReactElement, useRef } from 'react'
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
+import { GroupSwatch } from '@/shared/ui/group-swatch'
 
 type CalendarEventContextMenuProps = {
-    contextMenu: { x: number; y: number; event: CalendarEvent } | null
-    onClose: () => void
+    event: CalendarEvent
     onEdit: (event: CalendarEvent, anchor: { x: number; y: number }) => void
     onDelete: (id: string) => void
+    onRestoreFocus: () => void
+    children: ReactElement
 }
 
-export const CalendarEventContextMenu: FC<CalendarEventContextMenuProps> = ({ contextMenu, onClose, onEdit, onDelete }) => {
-    const { locale, groups, moveEventToGroup } = useCalendar()
-    const ref = useRef<HTMLDivElement>(null)
+const DESTRUCTIVE_ITEM_CLASS = 'text-destructive focus:bg-destructive/10 focus:text-destructive'
 
-    useEffect(() => {
-        if (!contextMenu) return
+export const CalendarEventContextMenu: FC<CalendarEventContextMenuProps> = ({ event, onEdit, onDelete, onRestoreFocus, children }) => {
+    const anchorRef = useRef({ x: 0, y: 0 })
+    const closeActionRef = useRef<'edit' | 'delete' | null>(null)
+    const { locale, groups, moveEventToGroup, selectEvent } = useCalendar()
 
-        const handleClickOutside = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) {
-                onClose()
-            }
-        }
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose()
-        }
+    const handleTriggerPointer = (e: MouseEvent) => {
+        anchorRef.current = { x: e.clientX, y: e.clientY }
+    }
 
-        document.addEventListener('mousedown', handleClickOutside)
-        document.addEventListener('keydown', handleEscape)
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside)
-            document.removeEventListener('keydown', handleEscape)
-        }
-    }, [contextMenu, onClose])
+    const handleCloseAutoFocus = (e: Event) => {
+        e.preventDefault()
+        const closeAction = closeActionRef.current
+        closeActionRef.current = null
+        if (closeAction === 'edit') return
+        onRestoreFocus()
+        if (closeAction === 'delete') onDelete(event.id)
+    }
 
-    if (!contextMenu) return null
+    const handleEditSelect = () => {
+        closeActionRef.current = 'edit'
+        onEdit(event, anchorRef.current)
+    }
 
-    const { x, y, event } = contextMenu
+    const handleDeleteSelect = () => {
+        closeActionRef.current = 'delete'
+    }
 
     return (
-        <div
-            ref={ref}
-            role='menu'
-            className='fixed z-50 min-w-[180px] rounded-xs border bg-popover p-1 shadow-lg'
-            style={{
-                left: `${Math.min(x, window.innerWidth - 200)}px`,
-                top: `${Math.min(y, window.innerHeight - 300)}px`,
-            }}>
-            <div className='px-2 py-1.5 text-xs font-medium text-muted-foreground'>{locale.moveToGroup}</div>
-            {groups.map((group) => (
-                <button
-                    key={group.id}
-                    role='menuitem'
-                    className='flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-sm hover:bg-accent disabled:opacity-50'
-                    disabled={group.id === event.groupId}
-                    onClick={() => {
-                        moveEventToGroup(event.id, group.id)
-                        onClose()
-                    }}>
-                    <div className={cn('h-2.5 w-2.5 rounded-full', group.color)} />
-                    <span>{group.name}</span>
-                    {group.id === event.groupId && <span className='ml-auto text-xs text-muted-foreground'>✓</span>}
-                </button>
-            ))}
-            <div className='my-1 h-px bg-border' />
-            <button
-                role='menuitem'
-                className='flex w-full items-center rounded-xs px-2 py-1.5 text-sm hover:bg-accent'
-                onClick={() => {
-                    onEdit(event, { x, y })
-                    onClose()
-                }}>
-                {locale.editEvent}
-            </button>
-            <button
-                role='menuitem'
-                className='flex w-full items-center rounded-xs px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10'
-                onClick={() => {
-                    onDelete(event.id)
-                    onClose()
-                }}>
-                {locale.deleteEvent}
-            </button>
-        </div>
+        <ContextMenu>
+            <ContextMenuTrigger asChild onContextMenu={handleTriggerPointer} onPointerDown={handleTriggerPointer}>
+                {children}
+            </ContextMenuTrigger>
+            <ContextMenuContent onCloseAutoFocus={handleCloseAutoFocus} onEscapeKeyDown={() => selectEvent(null)}>
+                <ContextMenuLabel>{locale.moveToGroup}</ContextMenuLabel>
+                {groups.map((group) => (
+                    <ContextMenuItem key={group.id} disabled={group.id === event.groupId} onSelect={() => moveEventToGroup(event.id, group.id)}>
+                        <GroupSwatch colorClass={group.color} className='size-2' />
+                        <span>{group.name}</span>
+                        {group.id === event.groupId && <HugeiconsIcon icon={Tick02Icon} aria-hidden='true' className='ms-auto' />}
+                    </ContextMenuItem>
+                ))}
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={handleEditSelect}>{locale.editEvent}</ContextMenuItem>
+                <ContextMenuItem className={DESTRUCTIVE_ITEM_CLASS} onSelect={handleDeleteSelect}>
+                    {locale.deleteEvent}
+                </ContextMenuItem>
+            </ContextMenuContent>
+        </ContextMenu>
     )
 }

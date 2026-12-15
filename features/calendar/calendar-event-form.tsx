@@ -1,12 +1,14 @@
 'use client'
 
 import { DEFAULT_END_TIME, DEFAULT_START_TIME } from '@/shared/constant/date'
-import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
-import { Checkbox } from '@/shared/ui/checkbox'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Checkbox } from '@sharpening/shadcn/components/checkbox'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
+import { Field, FieldError, FieldLabel } from '@sharpening/shadcn/components/field'
+import { Input } from '@sharpening/shadcn/components/input'
+import { Label } from '@sharpening/shadcn/components/label'
+import { NativeSelect } from '@sharpening/shadcn/components/native-select'
+import { Textarea } from '@sharpening/shadcn/components/textarea'
 import { type FC, useState } from 'react'
 import { eventFormSchema } from '@/entities/calendar/validate'
 import type { CalendarEvent } from '@/entities/calendar/types'
@@ -88,108 +90,112 @@ const CalendarEventFormInner: FC<CalendarEventFormInnerProps> = ({ onOpenChange,
 
     return (
         <Dialog open onOpenChange={onOpenChange}>
-            <DialogContent className='sm:max-w-md'>
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>{editingEvent ? locale.editEvent : locale.newEvent}</DialogTitle>
                 </DialogHeader>
-                <div className='grid gap-4 py-2'>
-                    <div className='grid gap-2'>
-                        <Label htmlFor='event-title'>{locale.eventTitle}</Label>
+                <div className='grid min-h-0 gap-4 overflow-y-auto p-4'>
+                    <Field>
+                        <FieldLabel htmlFor='event-title' data-invalid={Boolean(errors.title)}>
+                            {locale.eventTitle}
+                        </FieldLabel>
                         <Input
                             id='event-title'
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder={locale.newEvent}
                             autoFocus
-                            className={cn(errors.title && 'border-destructive')}
+                            aria-invalid={Boolean(errors.title)}
                         />
-                        {errors.title && <p className='text-xs text-destructive'>{errors.title}</p>}
-                    </div>
+                        <FieldError>{errors.title}</FieldError>
+                    </Field>
 
-                    <div className='grid gap-2'>
-                        <Label htmlFor='event-description'>{locale.description}</Label>
-                        <textarea
+                    <Field>
+                        <FieldLabel htmlFor='event-description'>{locale.description}</FieldLabel>
+                        <Textarea
                             id='event-description'
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             rows={2}
-                            className='flex w-full rounded-xs border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                            className='min-h-16 resize-none'
                         />
-                    </div>
+                    </Field>
 
-                    <div className='grid gap-2'>
-                        <Label htmlFor='event-location'>{locale.location}</Label>
+                    <Field>
+                        <FieldLabel htmlFor='event-location'>{locale.location}</FieldLabel>
                         <Input id='event-location' value={location} onChange={(e) => setLocation(e.target.value)} />
-                    </div>
+                    </Field>
 
-                    <label className='flex items-center gap-2 cursor-pointer'>
+                    <Label className='w-fit gap-2'>
                         <Checkbox checked={isAllDay} onCheckedChange={(v) => setIsAllDay(v === true)} />
-                        <span className='text-sm'>{locale.allDay}</span>
-                    </label>
+                        {locale.allDay}
+                    </Label>
 
-                    <div className='grid grid-cols-2 gap-4'>
-                        <div className='grid gap-2'>
-                            <Label htmlFor='event-start'>{locale.startDate}</Label>
+                    <div className='grid grid-cols-2 gap-3'>
+                        <Field>
+                            <FieldLabel htmlFor='event-start'>{locale.startDate}</FieldLabel>
                             <Input id='event-start' type='date' value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                        </div>
-                        <div className='grid gap-2'>
-                            <Label htmlFor='event-end'>{locale.endDate}</Label>
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor='event-end' data-invalid={Boolean(errors.endDate)}>
+                                {locale.endDate}
+                            </FieldLabel>
                             <Input
                                 id='event-end'
                                 type='date'
                                 value={endDate}
                                 onChange={(e) => setEndDate(e.target.value)}
-                                className={cn(errors.endDate && 'border-destructive')}
+                                aria-invalid={Boolean(errors.endDate)}
                             />
-                            {errors.endDate && <p className='text-xs text-destructive'>{errors.endDate}</p>}
-                        </div>
+                            <FieldError>{errors.endDate}</FieldError>
+                        </Field>
                     </div>
 
                     {!isAllDay && (
-                        <div className='grid grid-cols-2 gap-4'>
-                            <div className='grid gap-2'>
-                                <Label htmlFor='event-start-time'>{locale.startTime}</Label>
+                        <div className='grid grid-cols-2 gap-3'>
+                            <Field>
+                                <FieldLabel htmlFor='event-start-time'>{locale.startTime}</FieldLabel>
                                 <Input id='event-start-time' type='time' value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-                            </div>
-                            <div className='grid gap-2'>
-                                <Label htmlFor='event-end-time'>{locale.endTime}</Label>
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor='event-end-time' data-invalid={Boolean(errors.endTime)}>
+                                    {locale.endTime}
+                                </FieldLabel>
                                 <Input
                                     id='event-end-time'
                                     type='time'
                                     value={endTime}
                                     onChange={(e) => setEndTime(e.target.value)}
-                                    className={cn(errors.endTime && 'border-destructive')}
+                                    aria-invalid={Boolean(errors.endTime)}
                                 />
-                                {errors.endTime && <p className='text-xs text-destructive'>{errors.endTime}</p>}
-                            </div>
+                                <FieldError>{errors.endTime}</FieldError>
+                            </Field>
                         </div>
                     )}
 
-                    <div className='grid gap-2'>
-                        <Label htmlFor='event-group'>{locale.group}</Label>
-                        <select
-                            id='event-group'
-                            value={groupId}
-                            onChange={(e) => setGroupId(e.target.value)}
-                            className='flex h-9 w-full rounded-xs border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'>
+                    <Field>
+                        <FieldLabel htmlFor='event-group'>{locale.group}</FieldLabel>
+                        <NativeSelect id='event-group' value={groupId} onChange={(e) => setGroupId(e.target.value)}>
                             {groups.map((g) => (
                                 <option key={g.id} value={g.id}>
                                     {g.name}
                                 </option>
                             ))}
-                        </select>
-                    </div>
+                        </NativeSelect>
+                    </Field>
 
-                    <div className='grid gap-2'>
-                        <Label>{locale.colorPicker}</Label>
+                    <Field>
+                        <span className='text-xs leading-none font-medium text-foreground'>{locale.colorPicker}</span>
                         <ColorPicker value={color} onChange={setColor} label={locale.colorPicker} />
-                    </div>
+                    </Field>
                 </div>
                 <DialogFooter>
-                    <Button variant='outline' onClick={() => onOpenChange(false)}>
+                    <Button variant='ghost' size='sm' onClick={() => onOpenChange(false)}>
                         {locale.cancel}
                     </Button>
-                    <Button onClick={handleSubmit}>{locale.save}</Button>
+                    <Button size='sm' onClick={handleSubmit}>
+                        {locale.save}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

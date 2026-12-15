@@ -7,3 +7,5 @@ export const EVENT_GAP = 4
 export const POINTER_SENSOR_DISTANCE = 5
 export const TOUCH_SENSOR_DELAY = 200
 export const TOUCH_SENSOR_TOLERANCE = 5
+export const EVENT_TINT_OPACITY_CLASS = 'opacity-15'
+export const POINTER_POPOVER_OFFSET_PX = 8

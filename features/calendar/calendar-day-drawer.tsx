@@ -1,13 +1,15 @@
 'use client'
 
 import { DATE_DISPLAY_FORMAT } from '@/shared/constant/date'
-import { cn } from '@/shared/lib/utils'
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/shared/ui/drawer'
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@sharpening/shadcn/components/drawer'
+import { Empty } from '@sharpening/shadcn/components/empty'
+import { Item } from '@sharpening/shadcn/components/item'
 import dayjs from 'dayjs'
 import type { FC } from 'react'
 
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
+import { GroupSwatch } from '@/shared/ui/group-swatch'
 
 type CalendarDayDrawerProps = {
     open: boolean
@@ -21,24 +23,24 @@ export const CalendarDayDrawer: FC<CalendarDayDrawerProps> = ({ open, onOpenChan
 
     return (
         <Drawer open={open} onOpenChange={onOpenChange}>
-            <DrawerContent>
+            <DrawerContent aria-describedby={undefined} className='sm:mx-auto sm:max-w-xl sm:border-x'>
                 <DrawerHeader>
                     <DrawerTitle>{dayjs(date).format(DATE_DISPLAY_FORMAT)}</DrawerTitle>
                 </DrawerHeader>
-                <div className='px-4 pb-6'>
-                    <div className='space-y-2'>
-                        {events.map((event) => {
-                            const group = getGroupById(event.groupId)
-                            return (
-                                <div key={event.id} className='flex items-center gap-2 rounded-xs border px-3 py-2'>
-                                    <div className={cn('h-3 w-3 shrink-0 rounded-xs', group?.color ?? 'bg-slate-400')} />
-                                    <span className='text-sm'>{event.title}</span>
-                                    {group && <span className='ml-auto text-xs text-muted-foreground'>{group.name}</span>}
-                                </div>
-                            )
-                        })}
-                        {events.length === 0 && <p className='text-center text-sm text-muted-foreground'>{locale.noEvents}</p>}
-                    </div>
+                <div className='min-h-0 flex-1 overflow-y-auto'>
+                    {events.map((event) => {
+                        const group = getGroupById(event.groupId)
+                        return (
+                            <Item
+                                key={event.id}
+                                title={event.title}
+                                leading={<GroupSwatch colorClass={group?.color} />}
+                                trailing={group && <span className='text-2xs text-muted-foreground'>{group.name}</span>}
+                                className='hover:bg-card'
+                            />
+                        )
+                    })}
+                    {events.length === 0 && <Empty title={locale.noEvents} className='min-h-32' />}
                 </div>
             </DrawerContent>
         </Drawer>

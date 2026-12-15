@@ -1,5 +1,9 @@
 'use client'
 
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@sharpening/shadcn/components/sheet'
 import {
     useCalendarEvents,
     useCalendarGroups,
@@ -14,15 +18,18 @@ import {
 import type { CalendarEvent, CalendarGroup } from '@/entities/calendar/types'
 import { useAiProviders } from '@/entities/ai/query'
 import { AiChatToggle } from '@/features/ai-chat/ai-chat-toggle'
+import { AiChatSheet } from '@/widgets/ai-chat/ai-chat-sheet'
 import { AiChatWidget } from '@/widgets/ai-chat/ai-chat-widget'
 import { Calendar } from '@/features/calendar/calendar'
 import { CalendarGrid } from '@/features/calendar/calendar-grid'
 import { CalendarHeader } from '@/features/calendar/calendar-header'
 import { CalendarSidebar } from '@/features/calendar/calendar-sidebar'
+import { AI_PANEL_INLINE_MEDIA_QUERY } from '@/shared/constant/ai'
+import { APP_NAME } from '@/shared/constant/app'
+import { useMediaQuery } from '@/shared/hooks/use-media-query'
 import { ko } from '@/shared/lib/i18n'
 import { formatDate, getMonthGridRange } from '@/shared/lib/calendar-utils'
 import { CalendarExport } from '@/features/calendar/calendar-export'
-import { Drawer, DrawerContent } from '@/shared/ui/drawer'
 import { type FC, useState } from 'react'
 
 type CalendarWidgetProps = {
@@ -38,6 +45,7 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
     const [isAiOpen, setIsAiOpen] = useState(false)
     const { data: aiProviders = [] } = useAiProviders()
     const hasAi = aiProviders.some((provider) => provider.status === 'active')
+    const isAiInline = useMediaQuery(AI_PANEL_INLINE_MEDIA_QUERY)
     const { data: events = initialEvents } = useCalendarEvents(startDate, endDate)
     const { data: groups = initialGroups } = useCalendarGroups()
     const { data: subscription } = useCalendarSubscription()
@@ -101,33 +109,45 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
             onUpdateGroup={handleUpdateGroup}
             onDeleteGroup={handleDeleteGroup}
             onMonthChange={handleMonthChange}
-            className='h-screen'>
-            <CalendarSidebar className='hidden md:flex'>
-                {subscription && (
-                    <CalendarExport
-                        icsUrl={subscription.icsUrl}
-                        caldavUrl={subscription.caldavUrl}
-                        caldavToken={subscription.token}
-                        subscriptionName={subscription.name}
-                    />
-                )}
-            </CalendarSidebar>
-
-            <Drawer open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-                <DrawerContent className='md:hidden'>
-                    <CalendarSidebar className='w-full border-r-0' />
-                </DrawerContent>
-            </Drawer>
-
-            <div className='flex flex-1 flex-col overflow-hidden'>
-                <CalendarHeader
-                    onToggleSidebar={() => setIsSidebarOpen(true)}
-                    actions={hasAi ? <AiChatToggle isOpen={isAiOpen} onToggle={() => setIsAiOpen((prev) => !prev)} /> : null}
-                />
-                <CalendarGrid />
+            className='h-dvh flex-col'>
+            <CalendarHeader
+                onToggleSidebar={() => setIsSidebarOpen(true)}
+                actions={hasAi ? <AiChatToggle isOpen={isAiOpen} onToggle={() => setIsAiOpen((prev) => !prev)} /> : null}
+            />
+            <div className='flex min-h-0 flex-1'>
+                <CalendarSidebar className='hidden w-rail border-e border-sidebar-border md:flex'>
+                    {subscription && (
+                        <CalendarExport
+                            icsUrl={subscription.icsUrl}
+                            caldavUrl={subscription.caldavUrl}
+                            caldavToken={subscription.token}
+                            subscriptionName={subscription.name}
+                        />
+                    )}
+                </CalendarSidebar>
+                <main className='flex min-w-0 flex-1 flex-col bg-card'>
+                    <CalendarGrid />
+                </main>
+                {hasAi && isAiOpen && isAiInline && <AiChatWidget today={today} layout='inline' onClose={() => setIsAiOpen(false)} />}
             </div>
-
-            {hasAi && isAiOpen && <AiChatWidget today={today} onClose={() => setIsAiOpen(false)} />}
+            <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+                <SheetContent
+                    side='left'
+                    hasCloseButton={false}
+                    aria-describedby={undefined}
+                    className='w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground md:hidden'>
+                    <SheetHeader className='h-sub-bar shrink-0 flex-row items-center justify-between gap-2 border-b border-sidebar-border py-0 ps-3 pe-0'>
+                        <SheetTitle className='min-w-0 truncate leading-normal'>{APP_NAME}</SheetTitle>
+                        <SheetClose asChild>
+                            <Button variant='ghost' size='bar-icon' aria-label={ko.close} className='border-s border-sidebar-border'>
+                                <HugeiconsIcon icon={Cancel01Icon} aria-hidden='true' />
+                            </Button>
+                        </SheetClose>
+                    </SheetHeader>
+                    <CalendarSidebar className='min-h-0 w-full flex-1' />
+                </SheetContent>
+            </Sheet>
+            {hasAi && !isAiInline && <AiChatSheet open={isAiOpen} onOpenChange={setIsAiOpen} today={today} />}
         </Calendar>
     )
 }

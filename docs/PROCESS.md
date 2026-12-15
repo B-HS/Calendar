@@ -64,15 +64,8 @@
 - [x] b. 조사(Workflow): 기능 목록 104개 · 컴포넌트 대응 · 배치안 · 교차 검증(지적 15건, blocker 0)
 - [x] c. 결정 정리(`decisions.md` D-1 ~ D-29)
 - [x] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider · 공용 보조 파일(`popover-anchor` · `group-swatch` · `swatch-radio-item`) · 문구 키 8개. tsc 0 · test 109 pass · eslint 0 · build 통과
-- [ ] e. 화면 묶음 병렬 구현 — 진행 중(중간 커밋)
-    - [x] B 사이드바 · 그룹 · 내보내기 (sonnet)
-    - [x] D AI 패널 (sonnet)
-    - [x] E 홈 · 소개 · 로그인 (sonnet)
-    - [ ] A 셸 · 헤더 · 로딩/오류 (opus) — 헤더 · AI 토글 · 로딩 · 오류 경계 · `shared/hooks/use-media-query.ts` 는 반영됨, `widgets/calendar/calendar-widget.tsx` 는 아직 옛 배치
-    - [ ] C1 월 그리드 · 일정 막대 · 일정 메뉴 (opus) — 미착수
-    - [ ] C2 일정 오버레이 (opus) — 미착수
-    - [ ] 통합(opus): 타입체크 · 테스트 · 빌드 · 계약 대조
-- [ ] f. 통합 · 옛 `shared/ui` 와 미사용 의존성 정리
+- [x] e. 화면 묶음 병렬 구현 — A 셸 · 헤더 · 로딩/오류(opus), B 사이드바 · 그룹 · 내보내기(sonnet), C1 월 그리드 · 일정 막대 · 일정 메뉴(opus), C2 일정 오버레이(opus), D AI 패널(sonnet), E 홈 · 소개 · 로그인(sonnet). 통합(opus): 계약 K-* 11개 일치, tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 월 그리드 불변 목록(상수 · `top-7` · `28` · 열 수식 · `data-week-row` · dnd 핸들러)은 diff 로 그대로임을 확인
+- [ ] f. 정리(D-29): 옛 `shared/ui` 10개 · 전환용 CSS 2줄 · 의존성 4개 · `components.json` · `public/fonts`
 - [ ] g. 리뷰(Sharpening 규칙 · 기능 회귀) 반영
 - [ ] h. 화면 확인(폭 380 ~ 1920px, 라이트 · 다크)
 - [ ] i. 결과 기록(`docs/history` · `docs/quality-assurance`)
@@ -83,3 +76,4 @@
 - 2026-12-14: 브랜치 생성, 설치(`2400df6`), 조사 워크플로(에이전트 4개).
 - 2026-12-15: 결정 정리(`b579eeb`), 기반(`0c40353`). 화면 묶음 워크플로 도중 사용량 한도로 B · D · E 만 끝나고 A 는 일부, C1 · C2 는 시작 전에 멈췄다. 사용자 지시(지금까지 한 것은 작업 브랜치에 커밋만, 시작은 19시부터)에 따라 중간 상태를 커밋했다. 이 커밋은 tsc 오류 0 · `bun test` 109 pass 이지만 셸(`calendar-widget.tsx`)이 옛 배치라 `/calendar` 화면이 어긋난다(사이드바 폭 · 선을 셸이 넘기는 계약 K-A1 이 아직 반쪽). 빌드와 화면은 확인하지 않았다.
 - 재개 방법: 같은 세션이면 화면 묶음 워크플로(run `wf_0b3069f7-f7f`)를 이어서 실행한다(끝난 B · D · E 는 캐시, A · C1 · C2 와 통합만 다시 돈다). 새 세션이면 A · C1 · C2 와 통합을 새 워크플로로 띄운다. 끝난 묶음의 보고는 `docs/memory/sharpening-redesign/bundle-results-b-d-e.json`, 기반 메모는 `foundation-notes.md` 에 있다.
+- 2026-12-15 저녁: 사용자 지시("지금 재개")로 화면 묶음 워크플로를 이어서 실행. A · C1 · C2 와 통합 완료, 커밋.

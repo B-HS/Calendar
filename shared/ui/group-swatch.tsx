@@ -8,5 +8,5 @@ type GroupSwatchProps = {
 }
 
 export const GroupSwatch: FC<GroupSwatchProps> = ({ colorClass, className }) => (
-    <span aria-hidden='true' className={cn('size-2.5 shrink-0 rounded-none', colorClass ?? GROUP_COLOR_FALLBACK, className)} />
+    <span aria-hidden='true' className={cn('block size-2.5 shrink-0 rounded-none', colorClass ?? GROUP_COLOR_FALLBACK, className)} />
 )

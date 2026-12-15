@@ -1,11 +1,15 @@
 'use client'
 
+import { POINTER_POPOVER_OFFSET_PX } from '@/shared/constant/calendar'
 import { DATE_DISPLAY_FORMAT } from '@/shared/constant/date'
-import { cn } from '@/shared/lib/utils'
+import { Popover, PopoverContent } from '@sharpening/shadcn/components/popover'
 import dayjs from 'dayjs'
-import { type FC, useEffect, useRef } from 'react'
+import type { FC } from 'react'
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
+import { createPointerVirtualRef } from '@/shared/lib/utils'
+import { GroupSwatch } from '@/shared/ui/group-swatch'
+import { PopoverAnchor } from '@/shared/ui/popover-anchor'
 
 type CalendarEventDetailProps = {
     event: CalendarEvent | null
@@ -14,62 +18,45 @@ type CalendarEventDetailProps = {
 }
 
 export const CalendarEventDetail: FC<CalendarEventDetailProps> = ({ event, anchor, onClose }) => {
-    const { getGroupById, locale } = useCalendar()
-    const ref = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        if (!event) return
-
-        const handleClickOutside = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-        }
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose()
-        }
-
-        document.addEventListener('mousedown', handleClickOutside)
-        document.addEventListener('keydown', handleEscape)
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside)
-            document.removeEventListener('keydown', handleEscape)
-        }
-    }, [event, onClose])
+    const { getGroupById, locale, selectEvent } = useCalendar()
 
     if (!event || !anchor) return null
 
     const group = getGroupById(event.groupId)
-    const colorClass = event.color ?? group?.color ?? 'bg-slate-400'
     const isSingleDay = event.startDate === event.endDate
 
     const dateDisplay = isSingleDay
         ? dayjs(event.startDate).format(DATE_DISPLAY_FORMAT)
         : `${dayjs(event.startDate).format(DATE_DISPLAY_FORMAT)} - ${dayjs(event.endDate).format(DATE_DISPLAY_FORMAT)}`
 
-    const timeDisplay =
-        !event.isAllDay && event.startTime && event.endTime ? `${event.startTime} - ${event.endTime}` : event.isAllDay ? locale.allDay : null
+    const timeRange = event.startTime && event.endTime ? `${event.startTime} - ${event.endTime}` : null
+    const timeDisplay = event.isAllDay ? locale.allDay : timeRange
 
     const statusLabel = event.status ? { confirmed: locale.confirmed, tentative: locale.tentative, cancelled: locale.cancelled }[event.status] : null
 
     return (
-        <div
-            ref={ref}
-            className='fixed z-50 w-64 rounded-xs border bg-popover p-4 shadow-lg'
-            style={{
-                left: `${Math.min(anchor.x, window.innerWidth - 280)}px`,
-                top: `${Math.min(anchor.y + 8, window.innerHeight - 250)}px`,
-            }}>
-            <div className='flex items-start gap-2'>
-                <div className={cn('mt-1 h-3 w-3 shrink-0 rounded-xs', colorClass)} />
-                <div className='min-w-0 space-y-1'>
-                    <p className='text-sm font-semibold'>{event.title}</p>
-                    <p className='text-xs text-muted-foreground'>{dateDisplay}</p>
-                    {timeDisplay && <p className='text-xs text-muted-foreground'>{timeDisplay}</p>}
-                    {group && <p className='text-xs text-muted-foreground'>{group.name}</p>}
-                    {event.location && <p className='text-xs text-muted-foreground'>{event.location}</p>}
-                    {event.description && <p className='mt-1 text-xs text-muted-foreground'>{event.description}</p>}
-                    {statusLabel && <p className='text-xs text-muted-foreground'>{statusLabel}</p>}
+        <Popover open onOpenChange={(isOpen) => !isOpen && onClose()}>
+            <PopoverAnchor virtualRef={createPointerVirtualRef(anchor)} />
+            <PopoverContent
+                side='bottom'
+                align='start'
+                sideOffset={POINTER_POPOVER_OFFSET_PX}
+                className='w-64 p-0'
+                onCloseAutoFocus={(e) => e.preventDefault()}
+                onEscapeKeyDown={() => selectEvent(null)}>
+                <div className='flex items-start gap-2 border-b border-border p-3'>
+                    <GroupSwatch colorClass={event.color ?? group?.color} className='mt-1' />
+                    <p className='min-w-0 text-sm font-semibold wrap-anywhere'>{event.title}</p>
                 </div>
-            </div>
-        </div>
+                <div className='flex flex-col gap-1 p-3 text-xs text-muted-foreground'>
+                    <p>{dateDisplay}</p>
+                    {timeDisplay && <p>{timeDisplay}</p>}
+                    {group && <p>{group.name}</p>}
+                    {event.location && <p>{event.location}</p>}
+                    {event.description && <p className='whitespace-pre-wrap wrap-anywhere'>{event.description}</p>}
+                    {statusLabel && <p>{statusLabel}</p>}
+                </div>
+            </PopoverContent>
+        </Popover>
     )
 }

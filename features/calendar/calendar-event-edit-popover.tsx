@@ -1,14 +1,20 @@
 'use client'
 
-import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
-import { type FC, useEffect, useRef, useState } from 'react'
+import { POINTER_POPOVER_OFFSET_PX } from '@/shared/constant/calendar'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Field, FieldError, FieldLabel } from '@sharpening/shadcn/components/field'
+import { Input } from '@sharpening/shadcn/components/input'
+import { Popover, PopoverContent } from '@sharpening/shadcn/components/popover'
+import { RadioGroup } from '@sharpening/shadcn/components/radio-group'
+import { Textarea } from '@sharpening/shadcn/components/textarea'
+import { type FC, type KeyboardEvent, useState } from 'react'
 import { eventFormSchema } from '@/entities/calendar/validate'
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
+import { createPointerVirtualRef } from '@/shared/lib/utils'
 import { ColorPicker } from '@/shared/ui/color-picker'
+import { PopoverAnchor } from '@/shared/ui/popover-anchor'
+import { SwatchRadioItem } from '@/shared/ui/swatch-radio-item'
 
 type CalendarEventEditPopoverProps = {
     event: CalendarEvent | null
@@ -26,8 +32,7 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
     anchor,
     onClose,
 }) => {
-    const { locale, groups, updateEvent } = useCalendar()
-    const ref = useRef<HTMLDivElement>(null)
+    const { locale, groups, updateEvent, selectEvent } = useCalendar()
 
     const [title, setTitle] = useState(event.title)
     const [description, setDescription] = useState(event.description ?? '')
@@ -37,22 +42,6 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
     const [groupId, setGroupId] = useState(event.groupId ?? '')
     const [color, setColor] = useState<string | undefined>(event.color)
     const [errors, setErrors] = useState<Record<string, string>>({})
-
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-        }
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose()
-        }
-
-        document.addEventListener('mousedown', handleClickOutside)
-        document.addEventListener('keydown', handleEscape)
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside)
-            document.removeEventListener('keydown', handleEscape)
-        }
-    }, [onClose])
 
     const handleSave = () => {
         const data = {
@@ -81,93 +70,91 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
         onClose()
     }
 
+    const handleTitleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.nativeEvent.isComposing) return
+        if (e.key === 'Enter') handleSave()
+    }
+
     return (
-        <div
-            ref={ref}
-            className='fixed z-50 w-72 rounded-xs border bg-popover p-3 shadow-lg'
-            style={{
-                left: `${Math.min(anchor.x, window.innerWidth - 300)}px`,
-                top: `${Math.min(anchor.y + 8, window.innerHeight - 400)}px`,
-            }}>
-            <div className='grid gap-3'>
-                <div className='grid gap-1.5'>
-                    <Label htmlFor='edit-title' className='text-xs'>
-                        {locale.eventTitle}
-                    </Label>
-                    <Input
-                        id='edit-title'
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        autoFocus
-                        onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-                        className={cn(errors.title && 'border-destructive')}
-                    />
-                    {errors.title && <p className='text-xs text-destructive'>{errors.title}</p>}
-                </div>
-                <div className='grid gap-1.5'>
-                    <Label htmlFor='edit-description' className='text-xs'>
-                        {locale.description}
-                    </Label>
-                    <textarea
-                        id='edit-description'
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        rows={2}
-                        className='flex w-full rounded-xs border border-input bg-transparent px-3 py-2 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
-                    />
-                </div>
-                <div className='grid gap-1.5'>
-                    <Label htmlFor='edit-location' className='text-xs'>
-                        {locale.location}
-                    </Label>
-                    <Input id='edit-location' value={location} onChange={(e) => setLocation(e.target.value)} />
-                </div>
-                <div className='grid grid-cols-2 gap-2'>
-                    <div className='grid gap-1.5'>
-                        <Label htmlFor='edit-start' className='text-xs'>
-                            {locale.startDate}
-                        </Label>
-                        <Input id='edit-start' type='date' value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                    </div>
-                    <div className='grid gap-1.5'>
-                        <Label htmlFor='edit-end' className='text-xs'>
-                            {locale.endDate}
-                        </Label>
+        <Popover open onOpenChange={(isOpen) => !isOpen && onClose()}>
+            <PopoverAnchor virtualRef={createPointerVirtualRef(anchor)} />
+            <PopoverContent
+                side='bottom'
+                align='start'
+                sideOffset={POINTER_POPOVER_OFFSET_PX}
+                className='flex max-h-(--radix-popover-content-available-height) w-72 flex-col p-0'
+                onCloseAutoFocus={(e) => e.preventDefault()}
+                onEscapeKeyDown={() => selectEvent(null)}>
+                <div className='grid min-h-0 gap-3 overflow-y-auto p-3'>
+                    <Field>
+                        <FieldLabel htmlFor='edit-title' data-invalid={Boolean(errors.title)}>
+                            {locale.eventTitle}
+                        </FieldLabel>
                         <Input
-                            id='edit-end'
-                            type='date'
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
-                            className={cn(errors.endDate && 'border-destructive')}
+                            id='edit-title'
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            autoFocus
+                            onKeyDown={handleTitleKeyDown}
+                            aria-invalid={Boolean(errors.title)}
                         />
-                    </div>
-                </div>
-                <div className='grid gap-1.5'>
-                    <Label className='text-xs'>{locale.group}</Label>
-                    <div className='flex gap-1.5'>
-                        {groups.map((g) => (
-                            <button
-                                key={g.id}
-                                type='button'
-                                className={cn('h-6 w-6 rounded-full', g.color, g.id === groupId && 'ring-2 ring-offset-2 ring-foreground')}
-                                onClick={() => setGroupId(g.id)}
+                        <FieldError>{errors.title}</FieldError>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor='edit-description'>{locale.description}</FieldLabel>
+                        <Textarea
+                            id='edit-description'
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            rows={2}
+                            className='min-h-16 resize-none'
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor='edit-location'>{locale.location}</FieldLabel>
+                        <Input id='edit-location' value={location} onChange={(e) => setLocation(e.target.value)} />
+                    </Field>
+                    <div className='grid grid-cols-2 gap-2'>
+                        <Field>
+                            <FieldLabel htmlFor='edit-start'>{locale.startDate}</FieldLabel>
+                            <Input id='edit-start' type='date' value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor='edit-end' data-invalid={Boolean(errors.endDate)}>
+                                {locale.endDate}
+                            </FieldLabel>
+                            <Input
+                                id='edit-end'
+                                type='date'
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                aria-invalid={Boolean(errors.endDate)}
                             />
-                        ))}
+                            <FieldError>{errors.endDate}</FieldError>
+                        </Field>
                     </div>
+                    <Field>
+                        <span className='text-xs leading-none font-medium text-foreground'>{locale.group}</span>
+                        <RadioGroup value={groupId} onValueChange={setGroupId} aria-label={locale.group} className='flex flex-wrap gap-1.5'>
+                            {groups.map((g) => (
+                                <SwatchRadioItem key={g.id} value={g.id} colorClass={g.color} label={g.name} />
+                            ))}
+                        </RadioGroup>
+                    </Field>
+                    <Field>
+                        <span className='text-xs leading-none font-medium text-foreground'>{locale.colorPicker}</span>
+                        <ColorPicker value={color} onChange={setColor} label={locale.colorPicker} />
+                    </Field>
                 </div>
-                <div className='grid gap-1.5'>
-                    <Label className='text-xs'>{locale.colorPicker}</Label>
-                    <ColorPicker value={color} onChange={setColor} label={locale.colorPicker} />
-                </div>
-                <div className='flex justify-end gap-2'>
-                    <Button variant='outline' size='sm' onClick={onClose}>
+                <div className='flex shrink-0 justify-end gap-2 border-t border-border bg-muted/35 p-3'>
+                    <Button variant='ghost' size='sm' onClick={onClose}>
                         {locale.cancel}
                     </Button>
                     <Button size='sm' onClick={handleSave}>
                         {locale.save}
                     </Button>
                 </div>
-            </div>
-        </div>
+            </PopoverContent>
+        </Popover>
     )
 }

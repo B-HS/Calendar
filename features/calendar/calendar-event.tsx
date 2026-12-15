@@ -1,6 +1,7 @@
 'use client'
 
-import { COLUMN_WIDTH_PERCENT, EVENT_GAP, EVENT_HEIGHT } from '@/shared/constant/calendar'
+import { GROUP_COLOR_FALLBACK } from '@/shared/constant/color'
+import { COLUMN_WIDTH_PERCENT, EVENT_GAP, EVENT_HEIGHT, EVENT_TINT_OPACITY_CLASS } from '@/shared/constant/calendar'
 import { cn } from '@/shared/lib/utils'
 import { useDraggable } from '@dnd-kit/core'
 import { type FC, type MouseEvent, useState } from 'react'
@@ -16,7 +17,7 @@ type CalendarEventBarProps = {
     isStart: boolean
     isEnd: boolean
     weekIndex: number
-    onContextMenu: (e: MouseEvent, event: CalendarEventType) => void
+    onContextMenu: (event: CalendarEventType) => void
     onDoubleClick: (e: MouseEvent, event: CalendarEventType) => void
 }
 
@@ -34,8 +35,9 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
     onContextMenu,
     onDoubleClick,
 }) => {
-    const { selectEvent } = useCalendar()
-    const color = group?.color ?? 'bg-slate-400'
+    const { selectEvent, selectedEventId, locale } = useCalendar()
+    const colorClass = group?.color ?? GROUP_COLOR_FALLBACK
+    const isSelected = selectedEventId === event.id
     const [isOverResizeHandle, setIsOverResizeHandle] = useState(false)
 
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -66,16 +68,18 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
             tabIndex={0}
             aria-label={`${event.title}, ${event.startDate}${event.startDate !== event.endDate ? ` - ${event.endDate}` : ''}`}
             className={cn(
-                'group absolute z-10 flex cursor-grab items-center px-1.5 text-xs font-semibold text-white transition-opacity outline-none select-none',
-                color,
-                isStart && 'rounded-l-xs',
-                isEnd && 'rounded-r-xs',
+                'group absolute isolate z-10 flex cursor-grab items-center overflow-hidden bg-card px-1.5 text-xs font-medium text-foreground transition-opacity select-none focus-visible:-outline-offset-1 focus-visible:outline-ring',
+                isStart && 'rounded-s-[var(--sp-radius-control)] ps-2.5',
+                isEnd && 'rounded-e-[var(--sp-radius-control)]',
+                isSelected && 'outline-1 -outline-offset-1 outline-signal',
                 isDragging && 'cursor-grabbing',
             )}
             style={style}
             onMouseDown={handleMouseDown}
-            onContextMenu={(e) => onContextMenu(e, event)}
+            onContextMenu={() => onContextMenu(event)}
             onDoubleClick={(e) => onDoubleClick(e, event)}>
+            <span aria-hidden='true' className={cn('pointer-events-none absolute inset-0 -z-10', EVENT_TINT_OPACITY_CLASS, colorClass)} />
+            {isStart && <span aria-hidden='true' className={cn('pointer-events-none absolute inset-y-0 inset-s-0 w-1', colorClass)} />}
             {isStart && (
                 <ResizeHandle
                     eventId={event.id}
@@ -84,6 +88,7 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
                     span={span}
                     lane={lane}
                     type='resize-start'
+                    label={locale.resizeStart}
                     event={event}
                     onHoverChange={setIsOverResizeHandle}
                 />
@@ -91,7 +96,7 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
             {isStart && (
                 <span className='truncate'>
                     {!event.isAllDay && event.startTime && (
-                        <span className='mr-1 shrink-0 text-white/70 hidden min-[900px]:inline'>{event.startTime}</span>
+                        <span className='me-1 hidden text-muted-foreground min-[900px]:inline'>{event.startTime}</span>
                     )}
                     {event.title}
                 </span>
@@ -104,6 +109,7 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
                     span={span}
                     lane={lane}
                     type='resize-end'
+                    label={locale.resizeEnd}
                     event={event}
                     onHoverChange={setIsOverResizeHandle}
                 />
@@ -119,11 +125,12 @@ type ResizeHandleProps = {
     span: number
     lane: number
     type: 'resize-start' | 'resize-end'
+    label: string
     event: CalendarEventType
     onHoverChange: (isOver: boolean) => void
 }
 
-const ResizeHandle: FC<ResizeHandleProps> = ({ eventId, weekIndex, startCol, span, lane, type, event, onHoverChange }) => {
+const ResizeHandle: FC<ResizeHandleProps> = ({ eventId, weekIndex, startCol, span, lane, type, label, event, onHoverChange }) => {
     const { setNodeRef, listeners, attributes } = useDraggable({
         id: `${type}-${eventId}-${weekIndex}-${startCol}`,
         data: {
@@ -144,16 +151,16 @@ const ResizeHandle: FC<ResizeHandleProps> = ({ eventId, weekIndex, startCol, spa
         <div
             ref={setNodeRef}
             className={cn(
-                'absolute top-0 bottom-0 z-20 w-2 cursor-ew-resize opacity-0 transition-opacity hover:opacity-100 group-hover:opacity-50',
-                isStartEdge ? 'left-0' : 'right-0',
+                'absolute inset-y-0 z-20 w-2 cursor-ew-resize opacity-0 transition-opacity group-hover:opacity-50 hover:opacity-100',
+                isStartEdge ? 'inset-s-0' : 'inset-e-0',
             )}
             {...listeners}
             {...attributes}
-            aria-label={isStartEdge ? 'Resize start' : 'Resize end'}
+            aria-label={label}
             onClick={(e) => e.stopPropagation()}
             onPointerEnter={() => onHoverChange(true)}
             onPointerLeave={() => onHoverChange(false)}>
-            <div className={cn('absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full bg-white/80', isStartEdge ? 'left-0.5' : 'right-0.5')} />
+            <div className={cn('absolute inset-y-0 my-auto h-3 w-px bg-foreground/70', isStartEdge ? 'inset-s-0.5' : 'inset-e-0.5')} />
         </div>
     )
 }

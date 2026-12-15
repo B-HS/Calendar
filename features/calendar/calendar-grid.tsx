@@ -2,17 +2,21 @@
 
 import {
     COLUMN_WIDTH_PERCENT,
+    DAYS_IN_WEEK,
+    EVENT_TINT_OPACITY_CLASS,
     MAX_VISIBLE_LANES,
     POINTER_SENSOR_DISTANCE,
     TOUCH_SENSOR_DELAY,
     TOUCH_SENSOR_TOLERANCE,
 } from '@/shared/constant/calendar'
+import { GROUP_COLOR_FALLBACK } from '@/shared/constant/color'
 import { DATE_FORMAT } from '@/shared/constant/date'
 import { cn } from '@/shared/lib/utils'
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
 import { DndContext, DragOverlay, PointerSensor, TouchSensor, pointerWithin, useSensor, useSensors } from '@dnd-kit/core'
+import { Button } from '@sharpening/shadcn/components/button'
 import dayjs from 'dayjs'
-import { type FC, type MouseEvent, useState } from 'react'
+import { type FC, type MouseEvent, useRef, useState } from 'react'
 import { formatDate } from '@/shared/lib/calendar-utils'
 import type { CalendarDragData, CalendarDropData, CalendarEvent, MovePreview, ResizePreview } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
@@ -30,6 +34,7 @@ type CalendarGridProps = {
 }
 
 export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
+    const gridRef = useRef<HTMLDivElement>(null)
     const { weekRows, locale, getGroupById, selectedEventId, selectEvent, selectedDate, selectDate, deleteEvent, updateEvent, events } = useCalendar()
 
     const sensors = useSensors(
@@ -48,7 +53,6 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
     const [drawerOpen, setDrawerOpen] = useState(false)
     const [drawerDate, setDrawerDate] = useState<string>('')
     const [drawerEvents, setDrawerEvents] = useState<CalendarEvent[]>([])
-    const [contextMenu, setContextMenu] = useState<{ x: number; y: number; event: CalendarEvent } | null>(null)
     const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null)
     const [editAnchor, setEditAnchor] = useState<{ x: number; y: number } | null>(null)
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -80,7 +84,10 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
         return Math.max(100, 28 + (maxLane + 1) * (EVENT_HEIGHT + EVENT_GAP))
     }
 
+    const focusGrid = () => gridRef.current?.focus({ preventScroll: true })
+
     const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return
         if ((e.key === 'Delete' || e.key === 'Backspace') && selectedEventId) {
             e.preventDefault()
             setDeletingEventId(selectedEventId)
@@ -123,11 +130,25 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
         setDetailEvent(event)
     }
 
-    const handleEventContextMenu = (e: MouseEvent, event: CalendarEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-        selectEvent(event.id)
-        setContextMenu({ x: e.clientX, y: e.clientY, event })
+    const handleEventEdit = (event: CalendarEvent, anchor: { x: number; y: number }) => {
+        setEditEvent(event)
+        setEditAnchor(anchor)
+    }
+
+    const handleEventDelete = (id: string) => {
+        setDeletingEventId(id)
+        setDeleteDialogOpen(true)
+    }
+
+    const handleDetailClose = () => {
+        setDetailEvent(null)
+        focusGrid()
+    }
+
+    const handleEditClose = () => {
+        setEditEvent(null)
+        setEditAnchor(null)
+        focusGrid()
     }
 
     const handleShowMore = (date: string, evts: CalendarEvent[]) => {
@@ -237,6 +258,8 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
         setResizePreview(null)
     }
 
+    const draggedColorClass = getGroupById(draggedEvent?.groupId)?.color ?? GROUP_COLOR_FALLBACK
+
     return (
         <DndContext
             id='calendar-dnd'
@@ -247,19 +270,21 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
             onDragEnd={handleDragEnd}
             onDragCancel={handleDragCancel}>
             <div
+                ref={gridRef}
                 role='grid'
-                aria-label='Calendar'
-                className={cn('flex flex-1 flex-col overflow-auto outline-none', className)}
+                aria-label={locale.calendarGrid}
+                className={cn('flex min-h-0 flex-1 flex-col overflow-auto focus-visible:-outline-offset-1', className)}
                 tabIndex={0}
                 onKeyDown={handleKeyDown}>
-                <div className='grid grid-cols-7 border-b'>
+                <div role='row' className='sticky top-0 z-30 grid h-8 shrink-0 grid-cols-7 border-b border-border bg-card md:h-sub-bar'>
                     {locale.weekdays.map((day, i) => (
                         <div
                             key={day}
+                            role='columnheader'
                             className={cn(
-                                'border-r px-2 py-1.5 text-center text-xs font-medium text-muted-foreground',
-                                i === 0 && 'text-red-500',
-                                i === 6 && 'text-blue-500',
+                                'flex items-center justify-center border-e border-border text-2xs font-medium text-muted-foreground last:border-e-0',
+                                i === 0 && 'text-destructive',
+                                i === DAYS_IN_WEEK - 1 && 'text-info',
                             )}>
                             {day}
                         </div>
@@ -268,7 +293,12 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
 
                 <div className='flex flex-1 flex-col'>
                     {weekRows.map((row, wi) => (
-                        <div key={wi} role='row' data-week-row className='relative grid grid-cols-7' style={{ minHeight: `${getMinHeight(wi)}px` }}>
+                        <div
+                            key={wi}
+                            role='row'
+                            data-week-row
+                            className='relative grid flex-1 grid-cols-7'
+                            style={{ minHeight: `${getMinHeight(wi)}px` }}>
                             {row.days.map((date, di) => (
                                 <CalendarCell
                                     key={di}
@@ -283,20 +313,27 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
 
                             <div className='pointer-events-none absolute inset-x-0 top-7 bottom-0 overflow-hidden'>
                                 {row.layouts.map((layout) => (
-                                    <div key={`${layout.event.id}-${wi}`} className='pointer-events-auto'>
-                                        <CalendarEventBar
-                                            event={layout.event}
-                                            group={getGroupById(layout.event.groupId)}
-                                            startCol={layout.startCol}
-                                            span={layout.span}
-                                            lane={layout.lane}
-                                            isStart={layout.isStart}
-                                            isEnd={layout.isEnd}
-                                            weekIndex={wi}
-                                            onContextMenu={handleEventContextMenu}
-                                            onDoubleClick={handleEventDoubleClick}
-                                        />
-                                    </div>
+                                    <CalendarEventContextMenu
+                                        key={`${layout.event.id}-${wi}`}
+                                        event={layout.event}
+                                        onEdit={handleEventEdit}
+                                        onDelete={handleEventDelete}
+                                        onRestoreFocus={focusGrid}>
+                                        <div className='pointer-events-auto'>
+                                            <CalendarEventBar
+                                                event={layout.event}
+                                                group={getGroupById(layout.event.groupId)}
+                                                startCol={layout.startCol}
+                                                span={layout.span}
+                                                lane={layout.lane}
+                                                isStart={layout.isStart}
+                                                isEnd={layout.isEnd}
+                                                weekIndex={wi}
+                                                onContextMenu={(event) => selectEvent(event.id)}
+                                                onDoubleClick={handleEventDoubleClick}
+                                            />
+                                        </div>
+                                    </CalendarEventContextMenu>
                                 ))}
 
                                 {row.days.map((date, di) => {
@@ -304,22 +341,23 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
                                     if (!overflow || overflow.length === 0) return null
                                     const dateStr = formatDate(date)
                                     return (
-                                        <button
+                                        <Button
                                             key={`more-${di}`}
-                                            className='pointer-events-auto absolute z-20 rounded-xs px-1.5 text-left text-xs font-semibold text-muted-foreground hover:bg-accent'
+                                            variant='ghost'
+                                            size='xs'
+                                            className='pointer-events-auto absolute z-20 min-w-0 justify-start overflow-hidden px-1.5 text-muted-foreground'
                                             style={{
                                                 top: `${(MAX_VISIBLE_LANES - 1) * (EVENT_HEIGHT + EVENT_GAP)}px`,
                                                 left: `calc(${di} * ${COLUMN_WIDTH_PERCENT}% + 1px)`,
                                                 width: `calc(${COLUMN_WIDTH_PERCENT}% - 2px)`,
                                                 height: `${EVENT_HEIGHT}px`,
-                                                lineHeight: `${EVENT_HEIGHT}px`,
                                             }}
                                             onClick={() => {
                                                 const allDayEvents = events.filter((ev) => ev.startDate <= dateStr && ev.endDate >= dateStr)
                                                 handleShowMore(dateStr, allDayEvents)
                                             }}>
-                                            {locale.more(overflow.length)}
-                                        </button>
+                                            <span className='truncate leading-normal'>{locale.more(overflow.length)}</span>
+                                        </Button>
                                     )
                                 })}
 
@@ -327,28 +365,23 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
                                     (() => {
                                         const previewPos = getResizePreviewForWeek(wi)
                                         if (!previewPos) return null
-                                        const colorClass = getGroupById(resizePreview.event.groupId)?.color ?? 'bg-slate-400'
+                                        const colorClass = getGroupById(resizePreview.event.groupId)?.color ?? GROUP_COLOR_FALLBACK
                                         return (
                                             <div
-                                                className={cn('absolute z-20 rounded-xs opacity-60', colorClass)}
+                                                className='pointer-events-none absolute z-20 overflow-hidden rounded-[var(--sp-radius-control)] border border-signal'
                                                 style={{
                                                     top: `${previewPos.lane * (EVENT_HEIGHT + EVENT_GAP)}px`,
                                                     left: `calc(${previewPos.startCol} * ${COLUMN_WIDTH_PERCENT}% + 1px)`,
                                                     width: `calc(${previewPos.span} * ${COLUMN_WIDTH_PERCENT}% - 2px)`,
                                                     height: `${EVENT_HEIGHT}px`,
                                                 }}>
+                                                <div className={cn('absolute inset-0 opacity-30', colorClass)} />
                                                 <div
                                                     className={cn(
-                                                        'absolute top-0 bottom-0 w-2',
-                                                        resizePreview.edge === 'start' ? 'left-0' : 'right-0',
-                                                    )}>
-                                                    <div
-                                                        className={cn(
-                                                            'absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full bg-white/80',
-                                                            resizePreview.edge === 'start' ? 'left-0.5' : 'right-0.5',
-                                                        )}
-                                                    />
-                                                </div>
+                                                        'absolute inset-y-1 w-px bg-foreground',
+                                                        resizePreview.edge === 'start' ? 'inset-s-1' : 'inset-e-1',
+                                                    )}
+                                                />
                                             </div>
                                         )
                                     })()}
@@ -360,39 +393,22 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
                 <DragOverlay dropAnimation={null}>
                     {draggedEvent ? (
                         <div
-                            className={cn(
-                                'flex cursor-grabbing items-center rounded-xs px-1.5 text-xs font-semibold text-white shadow-lg',
-                                getGroupById(draggedEvent.groupId)?.color ?? 'bg-slate-400',
-                            )}
+                            className='relative isolate flex cursor-grabbing items-center overflow-hidden rounded-[var(--sp-radius-control)] border border-border bg-popover ps-2.5 pe-1.5 text-xs font-medium text-foreground'
                             style={{ height: `${EVENT_HEIGHT}px`, minWidth: '120px' }}>
+                            <span
+                                aria-hidden='true'
+                                className={cn('pointer-events-none absolute inset-0 -z-10', EVENT_TINT_OPACITY_CLASS, draggedColorClass)}
+                            />
+                            <span aria-hidden='true' className={cn('pointer-events-none absolute inset-y-0 inset-s-0 w-1', draggedColorClass)} />
                             <span className='truncate'>{draggedEvent.title}</span>
                         </div>
                     ) : null}
                 </DragOverlay>
 
                 <CalendarEventForm open={formOpen} onOpenChange={setFormOpen} defaultDate={formDate} editingEvent={editingEvent} />
-                <CalendarEventDetail event={detailEvent} anchor={detailAnchor} onClose={() => setDetailEvent(null)} />
+                <CalendarEventDetail event={detailEvent} anchor={detailAnchor} onClose={handleDetailClose} />
                 <CalendarDayDrawer open={drawerOpen} onOpenChange={setDrawerOpen} date={drawerDate} events={drawerEvents} />
-                <CalendarEventContextMenu
-                    contextMenu={contextMenu}
-                    onClose={() => setContextMenu(null)}
-                    onEdit={(event, anchor) => {
-                        setEditEvent(event)
-                        setEditAnchor(anchor)
-                    }}
-                    onDelete={(id) => {
-                        setDeletingEventId(id)
-                        setDeleteDialogOpen(true)
-                    }}
-                />
-                <CalendarEventEditPopover
-                    event={editEvent}
-                    anchor={editAnchor}
-                    onClose={() => {
-                        setEditEvent(null)
-                        setEditAnchor(null)
-                    }}
-                />
+                <CalendarEventEditPopover event={editEvent} anchor={editAnchor} onClose={handleEditClose} />
                 <CalendarDeleteDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} onConfirm={handleConfirmDelete} />
             </div>
         </DndContext>
