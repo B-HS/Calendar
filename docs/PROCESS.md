@@ -65,7 +65,7 @@
 - [x] c. 결정 정리(`decisions.md` D-1 ~ D-29)
 - [x] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider · 공용 보조 파일(`popover-anchor` · `group-swatch` · `swatch-radio-item`) · 문구 키 8개. tsc 0 · test 109 pass · eslint 0 · build 통과
 - [x] e. 화면 묶음 병렬 구현 — A 셸 · 헤더 · 로딩/오류(opus), B 사이드바 · 그룹 · 내보내기(sonnet), C1 월 그리드 · 일정 막대 · 일정 메뉴(opus), C2 일정 오버레이(opus), D AI 패널(sonnet), E 홈 · 소개 · 로그인(sonnet). 통합(opus): 계약 K-* 11개 일치, tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 월 그리드 불변 목록(상수 · `top-7` · `28` · 열 수식 · `data-week-row` · dnd 핸들러)은 diff 로 그대로임을 확인
-- [ ] f. 정리(D-29): 옛 `shared/ui` 10개 · 전환용 CSS 2줄 · 의존성 4개 · `components.json` · `public/fonts`
+- [x] f. 정리(D-29): 옛 `shared/ui` 10개 · 전환용 CSS 2줄 · 의존성 4개(`shadcn` · `tw-animate-css` · `vaul` · `framer-motion`) · `components.json` · `public/fonts` woff2 3개 · `shared/constant/motion.ts` 삭제. tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과
 - [ ] g. 리뷰(Sharpening 규칙 · 기능 회귀) 반영
 - [ ] h. 화면 확인(폭 380 ~ 1920px, 라이트 · 다크)
 - [ ] i. 결과 기록(`docs/history` · `docs/quality-assurance`)

@@ -1,8 +1,7 @@
 'use client'
 
+import { Button } from '@sharpening/shadcn/components/button'
 import type { FC } from 'react'
-
-import { Button } from '@/shared/ui/button'
 
 import { useCalendar } from '@/shared/hooks/use-calendar'
 

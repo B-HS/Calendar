@@ -3,5 +3,3 @@
 @import '@sharpening/css/reset';
 @import '@sharpening/css/layout';
 @import '@sharpening/css/components';
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
