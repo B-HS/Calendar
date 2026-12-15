@@ -32,6 +32,8 @@ import { formatDate, getMonthGridRange } from '@/shared/lib/calendar-utils'
 import { CalendarExport } from '@/features/calendar/calendar-export'
 import { type FC, useState } from 'react'
 
+const SIDEBAR_INLINE_MEDIA_QUERY = '(min-width: 48rem)'
+
 type CalendarWidgetProps = {
     today: string
     initialEvents: CalendarEvent[]
@@ -46,6 +48,7 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
     const { data: aiProviders = [] } = useAiProviders()
     const hasAi = aiProviders.some((provider) => provider.status === 'active')
     const isAiInline = useMediaQuery(AI_PANEL_INLINE_MEDIA_QUERY)
+    const isSidebarInline = useMediaQuery(SIDEBAR_INLINE_MEDIA_QUERY)
     const { data: events = initialEvents } = useCalendarEvents(startDate, endDate)
     const { data: groups = initialGroups } = useCalendarGroups()
     const { data: subscription } = useCalendarSubscription()
@@ -55,6 +58,8 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
     const createGroup = useCreateGroup()
     const updateGroup = useUpdateGroup()
     const deleteGroup = useDeleteGroup()
+    if (isSidebarInline && isSidebarOpen) setIsSidebarOpen(false)
+
     const handleAddEvent = (event: Omit<CalendarEvent, 'id'>) => {
         createEvent.mutate(event)
     }

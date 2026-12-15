@@ -1,6 +1,5 @@
 import type { FC } from 'react'
-import { GROUP_COLOR_FALLBACK } from '@/shared/constant/color'
-import { cn } from '@/shared/lib/utils'
+import { cn, resolveGroupColor } from '@/shared/lib/utils'
 
 type GroupSwatchProps = {
     colorClass?: string
@@ -8,5 +7,5 @@ type GroupSwatchProps = {
 }
 
 export const GroupSwatch: FC<GroupSwatchProps> = ({ colorClass, className }) => (
-    <span aria-hidden='true' className={cn('block size-2.5 shrink-0 rounded-none', colorClass ?? GROUP_COLOR_FALLBACK, className)} />
+    <span aria-hidden='true' className={cn('block size-2.5 shrink-0 rounded-none', resolveGroupColor(colorClass), className)} />
 )

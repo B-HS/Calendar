@@ -57,12 +57,15 @@ export const CalendarEventContextMenu: FC<CalendarEventContextMenuProps> = ({ ev
             <ContextMenuTrigger asChild onContextMenu={handleTriggerPointer} onPointerDown={handleTriggerPointer}>
                 {children}
             </ContextMenuTrigger>
-            <ContextMenuContent onCloseAutoFocus={handleCloseAutoFocus} onEscapeKeyDown={() => selectEvent(null)}>
+            <ContextMenuContent
+                className='max-h-(--radix-context-menu-content-available-height) w-56 overflow-y-auto'
+                onCloseAutoFocus={handleCloseAutoFocus}
+                onEscapeKeyDown={() => selectEvent(null)}>
                 <ContextMenuLabel>{locale.moveToGroup}</ContextMenuLabel>
                 {groups.map((group) => (
                     <ContextMenuItem key={group.id} disabled={group.id === event.groupId} onSelect={() => moveEventToGroup(event.id, group.id)}>
                         <GroupSwatch colorClass={group.color} className='size-2' />
-                        <span>{group.name}</span>
+                        <span className='min-w-0 truncate leading-normal'>{group.name}</span>
                         {group.id === event.groupId && <HugeiconsIcon icon={Tick02Icon} aria-hidden='true' className='ms-auto' />}
                     </ContextMenuItem>
                 ))}

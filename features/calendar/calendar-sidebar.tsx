@@ -100,9 +100,9 @@ export const CalendarSidebar: FC<CalendarSidebarProps> = ({ className, children 
     }
 
     return (
-        <div className={cn('flex min-h-0 shrink-0 flex-col bg-sidebar text-sidebar-foreground', className)}>
+        <div className={cn('flex min-h-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto bg-sidebar text-sidebar-foreground', className)}>
             <CalendarMiniMonth />
-            <div className='flex min-h-0 flex-1 flex-col'>
+            <div className='flex min-h-28 flex-1 flex-col'>
                 <div className='flex h-8 shrink-0 items-center justify-between ps-3 pe-1'>
                     <h2 className='text-2xs font-medium tracking-[0.025em] text-muted-foreground uppercase'>{locale.group}</h2>
                     <Button ref={addButtonRef} variant='ghost' size='icon-xs' aria-label={locale.newGroup} onClick={handleOpenCreate}>

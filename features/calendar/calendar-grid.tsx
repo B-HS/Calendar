@@ -9,9 +9,8 @@ import {
     TOUCH_SENSOR_DELAY,
     TOUCH_SENSOR_TOLERANCE,
 } from '@/shared/constant/calendar'
-import { GROUP_COLOR_FALLBACK } from '@/shared/constant/color'
 import { DATE_FORMAT } from '@/shared/constant/date'
-import { cn } from '@/shared/lib/utils'
+import { cn, resolveGroupColor } from '@/shared/lib/utils'
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
 import { DndContext, DragOverlay, PointerSensor, TouchSensor, pointerWithin, useSensor, useSensors } from '@dnd-kit/core'
 import { Button } from '@sharpening/shadcn/components/button'
@@ -260,7 +259,7 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
         setResizePreview(null)
     }
 
-    const draggedColorClass = getGroupById(draggedEvent?.groupId)?.color ?? GROUP_COLOR_FALLBACK
+    const draggedColorClass = resolveGroupColor(getGroupById(draggedEvent?.groupId)?.color)
 
     return (
         <DndContext
@@ -367,7 +366,7 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
                                     (() => {
                                         const previewPos = getResizePreviewForWeek(wi)
                                         if (!previewPos) return null
-                                        const colorClass = getGroupById(resizePreview.event.groupId)?.color ?? GROUP_COLOR_FALLBACK
+                                        const colorClass = resolveGroupColor(getGroupById(resizePreview.event.groupId)?.color)
                                         return (
                                             <div
                                                 className='pointer-events-none absolute z-20 overflow-hidden rounded-[var(--sp-radius-control)] border border-signal'

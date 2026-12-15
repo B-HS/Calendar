@@ -1,8 +1,7 @@
 'use client'
 
-import { GROUP_COLOR_FALLBACK } from '@/shared/constant/color'
 import { COLUMN_WIDTH_PERCENT, EVENT_GAP, EVENT_HEIGHT, EVENT_TINT_OPACITY_CLASS } from '@/shared/constant/calendar'
-import { cn } from '@/shared/lib/utils'
+import { cn, resolveGroupColor } from '@/shared/lib/utils'
 import { useDraggable } from '@dnd-kit/core'
 import { type FC, type MouseEvent, useState } from 'react'
 import type { CalendarDragMoveData, CalendarDragResizeData, CalendarEvent as CalendarEventType, CalendarGroup } from '@/entities/calendar/types'
@@ -36,7 +35,7 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
     onDoubleClick,
 }) => {
     const { selectEvent, selectedEventId, locale } = useCalendar()
-    const colorClass = group?.color ?? GROUP_COLOR_FALLBACK
+    const colorClass = resolveGroupColor(group?.color)
     const isSelected = selectedEventId === event.id
     const [isOverResizeHandle, setIsOverResizeHandle] = useState(false)
 

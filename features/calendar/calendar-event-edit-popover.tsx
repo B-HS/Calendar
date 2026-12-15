@@ -83,7 +83,7 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
                 align='start'
                 sideOffset={POINTER_POPOVER_OFFSET_PX}
                 aria-label={locale.editEvent}
-                className='flex max-h-(--radix-popover-content-available-height) w-72 flex-col p-0'
+                className='flex max-h-(--radix-popover-content-available-height) w-76 flex-col p-0'
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 onEscapeKeyDown={() => selectEvent(null)}>
                 <div className='grid min-h-0 gap-3 overflow-y-auto p-3'>

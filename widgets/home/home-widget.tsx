@@ -33,8 +33,8 @@ export const HomeWidget: FC = () => {
                 </nav>
             </header>
 
-            <main className='flex-1'>
-                <section className='flex min-h-[calc(100dvh-2.5rem)] flex-col items-center justify-center gap-4 border-b border-border px-6 text-center md:min-h-[calc(100dvh-2.75rem)]'>
+            <main className='flex flex-1 flex-col'>
+                <section className='flex flex-1 flex-col items-center justify-center gap-4 border-b border-border px-6 py-16 text-center'>
                     <Typography variant='eyebrow'>CalDAV · ICS · 오픈 스탠다드</Typography>
                     <Typography variant='display' className='max-w-2xl'>
                         당신의 시간을

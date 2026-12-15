@@ -47,7 +47,7 @@ export const AboutWidget: FC = () => {
                     {ABOUT_DETAILS.map((item) => (
                         <div key={item.title} className='flex flex-col gap-2 bg-card p-6'>
                             <h2 className='text-sm font-semibold'>{item.title}</h2>
-                            <p className='text-xs leading-relaxed text-muted-foreground'>{item.desc}</p>
+                            <p className='max-w-2xl text-xs leading-relaxed text-muted-foreground'>{item.desc}</p>
                         </div>
                     ))}
                 </section>

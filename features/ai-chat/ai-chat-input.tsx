@@ -48,12 +48,12 @@ export const AiChatInput: FC<AiChatInputProps> = ({ isStreaming, onSend, onCance
             />
             <div className='flex items-center justify-end'>
                 {isStreaming ? (
-                    <Button type='button' variant='outline' onClick={onCancel}>
+                    <Button key='stop' type='button' variant='outline' onClick={onCancel}>
                         <HugeiconsIcon icon={StopIcon} />
                         {AI_LABEL.stop}
                     </Button>
                 ) : (
-                    <Button type='submit' variant='signal' disabled={!value.trim()}>
+                    <Button key='send' type='submit' variant='signal' disabled={!value.trim()}>
                         {AI_LABEL.send}
                         <HugeiconsIcon icon={SentIcon} />
                     </Button>

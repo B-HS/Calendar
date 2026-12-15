@@ -5,6 +5,8 @@ import type { FC } from 'react'
 import { DAYS_IN_WEEK, WEEKS_IN_GRID } from '@/shared/constant/calendar'
 import { cn } from '@/shared/lib/utils'
 
+const SIDEBAR_SKELETON_ROWS = 6
+
 export const CalendarLoading: FC = () => (
     <div className='flex h-dvh flex-col overflow-hidden'>
         <div className='flex h-header-mobile shrink-0 border-b border-border bg-sidebar md:h-header'>
@@ -15,7 +17,7 @@ export const CalendarLoading: FC = () => (
             <div className='flex min-w-0 flex-1 items-center ps-3'>
                 <Skeleton className='h-3 w-24' />
             </div>
-            <div className='w-11 shrink-0 border-s border-border' />
+            <div className='w-10 shrink-0 border-s border-border' />
             <div className='w-10 shrink-0 border-s border-border' />
             <div className='w-10 shrink-0 border-s border-border' />
         </div>
@@ -32,6 +34,17 @@ export const CalendarLoading: FC = () => (
                     <div className='px-3 py-2'>
                         <Skeleton className='h-48' />
                     </div>
+                </div>
+                <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+                    <div className='flex h-8 shrink-0 items-center ps-3'>
+                        <Skeleton className='h-2.5 w-8' />
+                    </div>
+                    {Array.from({ length: SIDEBAR_SKELETON_ROWS }, (_, rowIndex) => (
+                        <div key={rowIndex} className='flex h-7 shrink-0 items-center gap-2 px-3'>
+                            <Skeleton className='size-3.5' />
+                            <Skeleton className='h-3 w-24' />
+                        </div>
+                    ))}
                 </div>
             </div>
             <div className='flex min-w-0 flex-1 flex-col bg-card'>
