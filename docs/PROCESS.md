@@ -84,8 +84,8 @@
 > 지시: [docs/acknowledge/2026-12-14-sharpening-redesign.md](./acknowledge/2026-12-14-sharpening-redesign.md) 후속 지시 6번 · 결정 D-42 ~ D-48 · 브랜치 `feat/redesign-followups`
 > 기준선: `bunx tsc --noEmit` 오류 0 · `bun test` 109 pass · eslint 경고 3건(테스트 파일) · `bun run build` 통과 · 화면 측정 FAIL 0
 
-- [ ] a. 구현(Workflow): 그리드 · 폼 · 오류 화면(opus) — D-43 · D-44 · D-45 / AI · 셸(sonnet) — D-42 · D-46 · D-47
-- [ ] b. 리뷰(opus): 규칙 · 기능 회귀 · 마크다운 렌더링의 안전성
-- [ ] c. 화면 재측정: 측정 스크립트를 새 동작에 맞추고 전체 재측정, 최종 tsc · test · eslint · build
-- [ ] d. 결과 기록(검증 결과 문서 갱신, 측정 도구 보관본 갱신)
+- [x] a. 구현(Workflow): 그리드 · 폼 · 오류 화면(opus) — D-43 · D-44 · D-45 / AI · 셸(sonnet) — D-42 · D-46 · D-47. 커밋 `2899659` · `4e7c407` · `239b4f3`
+- [x] b. 리뷰(opus): 지적 2건(blocker 1: 이미지 구문 중첩 우회로 외부 요청 가능, minor 1: 마크다운 간격) 모두 반영. 결정 D-49
+- [x] c. 화면 재측정: 측정 스크립트를 새 동작에 맞추고 전체 재측정(3,056건과 대표 장면 25개 FAIL 0). tsc 0 · test 131 pass · eslint 경고 3건(기존) · build 통과
+- [x] d. 결과 기록: 검증 결과 문서 4절, 이력 문서 후속 절, 측정 도구 보관본 갱신
 - [ ] e. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인

@@ -1,6 +1,6 @@
 # Calendar 시각 QA 하네스
 
-Sharpening 으로 재디자인한 Calendar(bcalendar)를 모의 API + Next 개발 서버 + Playwright(헤드리스 Chromium)로 실제로 그려 재는 도구다. 구조와 안전 규칙은 mail 의 `docs/utils/sharpening-visual-qa` 를 따랐고 화면 · API 는 Calendar 에 맞게 새로 썼다. 2026-12-15 화면 확인에 쓴 것을 스크래치 폴더에서 옮겨 보관한다. 결과 기록은 [docs/quality-assurance/2026-12-15-sharpening-redesign.md](../../quality-assurance/2026-12-15-sharpening-redesign.md) 에 있다.
+Sharpening 으로 재디자인한 Calendar(bcalendar)를 모의 API + Next 개발 서버 + Playwright(헤드리스 Chromium)로 실제로 그려 재는 도구다. 구조와 안전 규칙은 mail 의 `docs/utils/sharpening-visual-qa` 를 따랐고 화면 · API 는 Calendar 에 맞게 새로 썼다. 2026-12-15 화면 확인과 후속 작업 재측정에 쓴 것을 스크래치 폴더에서 옮겨 보관한다. 결과 기록은 [docs/quality-assurance/2026-12-15-sharpening-redesign.md](../../quality-assurance/2026-12-15-sharpening-redesign.md) 에 있다.
 
 - 저장소 안에서 실행하지 않는다. 저장소 밖 작업 폴더로 복사해 쓴다(아래 "준비"). 저장소의 `package.json` · `bun.lock` 은 건드리지 않는다.
 - `mock-api.ts` 는 저장소 `tsconfig.json` 이 `**/*.ts` 를 타입체크 대상으로 잡기 때문에 `.txt` 를 붙여 보관했다.
@@ -14,6 +14,7 @@ Sharpening 으로 재디자인한 Calendar(bcalendar)를 모의 API + Next 개�
 - `node selfcheck.mjs` 로 `lib.mjs` 선택자와 도우미를 실제 DOM 에 대조한다(6묶음 45줄 모두 PASS).
 - 개발 서버 첫 이동 때 Next 가 `Route ... is rendering with server caches disabled` 경고를 낸다. 앱 문제가 아니라 개발 모드 안내라 `IGNORED_CONSOLE` 에서 걸러낸다.
 - `next dev` 가 저장소 루트에 `AGENTS.md`(미추적)를 만든다. 커밋하지 않는다.
+- 2026-12-15 후속 결정(D-42 ~ D-47) 반영: AI 인라인 기준 1280(`AI_INLINE_MIN_WIDTH`), 모든 막대 조각의 제목, 조회 실패 화면(`app/(app)/calendar/error.tsx`), 한국어 폼 검증 문구, AI 답변 마크다운, 모바일 사이드바 Sheet 의 내보내기를 검사에 넣었다(아래 '후속 검사').
 
 ## 전제와 안전 규칙
 
@@ -69,10 +70,14 @@ lsof -iTCP:3987 -iTCP:3988 -sTCP:LISTEN -P -n   # 포트 점유 확인
 | `mock_empty` | 이름들 | 빈 응답: `events`, `groups`, `ai-providers`, `ai-models`, `subscription`(구독 없음 -> 프런트가 생성 호출) |
 | `mock_ai_status` | `reauth_required` \| `disabled` | AI 프로바이더 상태를 바꿔 활성 프로바이더 없음 상태로 |
 | `mock_stream_delay` | `<ms>` | SSE 조각 간격(기본 12) |
+| `mock_unauth` | 이름들 | 해당 조회를 401 `UNAUTHORIZED` 로(세션 조회는 그대로 성공). 프록시는 통과하고 API 만 거절하는 세션 만료 상황 |
+| `mock_ai_reply` | `html` | AI 답변을 HTML · `javascript:` · `data:` 링크 · 이미지 구문(중첩 우회 포함)이 섞인 답변으로 바꾼다. 끝 표시는 `HTML 답변 끝` |
 
 조회 이름: `session`, `events`, `event-write`, `groups`, `group-write`, `subscription`, `subscription-write`, `ai-providers`, `ai-models`, `ai-models-refresh`, `ai-stream`.
 
 AI 프로바이더가 없는 상태(헤더에 AI 토글이 없어야 한다): `mock_empty=ai-providers`. 있는 상태가 기본.
+
+구독이 없는 상태는 `mock_fail=subscription` 으로 만든다. `mock_empty=subscription` 은 프런트가 곧바로 생성(POST)해서 구독이 생긴다.
 
 ### 보조 엔드포인트
 
@@ -106,7 +111,7 @@ AI 프로바이더가 없는 상태(헤더에 AI 토글이 없어야 한다): `m
 | `launch()` / `openContext(browser, { width, height, theme, coarse, cookies, session, storage, scope, deviceScaleFactor, hideDevChrome, reducedMotion })` | 헤드리스 Chromium, 격리 컨텍스트. localhost 밖 요청은 끊고 `context.qa = { scope, blocked, apiRequests, failedRequests, badResponses }` 에 기록. `session` 기본 `user`, `-` 면 비로그인. 테마는 localStorage `theme` 로 먼저 심는다 |
 | `gotoCalendar(page, { allowEmpty })` | `/calendar` 이동 후 그리드 · 날짜 칸 28개 이상 · 일정 막대 1개 이상이 그려질 때까지 기다린다. 안 그려지면 오류를 던진다(빈 화면은 `allowEmpty: true`) |
 | `calendarFacts(page)` | 막대 수 · 그룹 행 수 · 더보기 버튼 · 날짜 칸 · AI 토글 / 패널 유무 · 제목 |
-| `openAiPanel(page)` | 헤더 토글 클릭 후 입력창이 보일 때까지. 1024 이상 인라인 aside(폭 400), 미만 Sheet(폭 전체) |
+| `openAiPanel(page)` | 헤더 토글 클릭 후 입력창이 보일 때까지. 1280 이상 인라인 aside(폭 400), 미만 Sheet(640 미만 전체 폭, 이상 448 = `aiSheetWidth`) |
 | `openSidebar(page)` | 768 이상은 인라인 사이드바 그대로, 미만은 헤더 버튼으로 Sheet 를 열고 그 컨테이너 선택자를 돌려준다 |
 | `eventBarByTitle(page, 제목)` / `dateCell(page, 'YYYY-MM-DD')` | 막대 · 날짜 칸 로케이터 |
 | `setTheme(page, 'dark' \| 'light')` / `readTheme(page)` | 실행 중 테마 전환(next-themes 와 같은 localStorage + storage 이벤트)과 읽기(html class · data-theme · color-scheme · body 배경) |
@@ -120,7 +125,20 @@ AI 프로바이더가 없는 상태(헤더에 AI 토글이 없어야 한다): `m
 | `createRecorder()` / `runChecks(CHECKS, { only, recorder })` | `record(id, 검사, true\|false\|참고, 상세)` 로 PASS / FAIL / INFO 를 모으고, 러너가 묶음별로 줄을 찍은 뒤 개수 줄을 출력, FAIL 이 있으면 종료 코드 1. 묶음이 던지면 `check-threw` FAIL |
 | `mockRequests(query)` | 모의 API 요청 기록 조회 |
 
-상수: `BASE`, `MOCK`, `SHOTS`, `VIEWPORTS`(380 · 768 · 1024 · 1280 · 1920), `THEMES`, `SELECTORS`, `OVERLAY_SELECTOR`, `SIDEBAR_MIN_WIDTH`(768), `AI_INLINE_MIN_WIDTH`(1024).
+상수: `BASE`, `MOCK`, `SHOTS`, `VIEWPORTS`(380 · 768 · 1024 · 1280 · 1920), `THEMES`, `SELECTORS`, `OVERLAY_SELECTOR`, `SIDEBAR_MIN_WIDTH`(768), `AI_INLINE_MIN_WIDTH`(1280, D-42), `AI_SHEET_MAX_WIDTH`(448), `aiSheetWidth(width)`.
+
+## 후속 검사 (D-42 ~ D-47)
+
+| 결정 | 스크립트 · 묶음 | 내용 |
+| --- | --- | --- |
+| D-42 | `checks-ai-marketing` `aiInline` · `aiResize`(1280 · 1920), `aiSheet`(380 · 768 · 1024), 경계 장면 `calendar-sheet-boundary-1280` / `checks-grid` `aiNarrow` / `checks-shell` `boundaries`(767 ~ 1280), `lines` | 1280 이상만 인라인. 1024 에서는 Sheet 이고 그리드 · 열 폭이 줄지 않는다 |
+| D-43 | `checks-grid` `layout`(`checkGridLayout`) | 시작 조각 판정은 막대 왼쪽 칸 날짜 == aria-label 시작일. 모든 조각에 제목 · 말줄임, 색 띠 · 시작 여백 10px · 시작 반경 2px · 시간은 시작 조각에만, 이어지는 조각은 여백 6px · 반경 0. `주 넘김 출장`, `월 넘김 전월 행사`(그리드 첫날 앞에서 시작) 확인 |
+| D-44 | `checks-shell` `errorState` | `mock_fail=events`(1280 · 380 × 다크 · 라이트), `mock_fail=groups`, `mock_unauth=events` 에서 한국어 오류 화면(role=alert · h1 · 다시 시도), 영어 · 오류 문구 없음, 쿠키를 지우고 다시 시도하면 달력이 그려짐 |
+| D-45 | `checks-grid` `dblclick` · `menu` | 빈 제목, 종료일 < 시작일(제목 오류와 동시), 종료 시간 < 시작 시간. 문구가 해당 필드 아래 · 표면 안, aria-invalid, 영어 zod 문구 없음, 잘못된 저장은 요청 없음. 편집 팝오버도 같음 |
+| D-46 | `checks-ai-marketing` `aiChat` · `aiMarkdown` | 마크다운 요소(제목 · 표 · pre/code · li · 인용 · strong), 원문 기호 없음, 크기 12 / 14px, 블록 간격 8px · 제목 앞 20px(FU-02), 패널 400 · 320 · 640 과 Sheet 380 · 1024 에서 말풍선 안 가로 스크롤, 스트리밍 도중 넘침 없음, `mock_ai_reply=html` 에서 실행 가능한 요소 · 링크 · 이미지 요청 없음 |
+| D-47 | `checks-shell` `mobileSheet` · `mobileExport` | 380 Sheet 에 내보내기(CalDAV · .ics), CalDAV 대화상자가 Sheet 위에 열리고 Esc · 저장으로 닫히면 포커스가 Sheet 안 버튼으로, 구독 조회 실패면 구역 없음, `mock_empty=subscription` 은 생성 후 구역 표시 |
+
+대표 장면: `node final-shots.mjs` 가 `shots/final-*.png` 와 `shots/followup-*.png`(후속 장면 11개)를 찍는다.
 
 ### 확인된 선택자(`SELECTORS`, 실제 DOM 기준)
 

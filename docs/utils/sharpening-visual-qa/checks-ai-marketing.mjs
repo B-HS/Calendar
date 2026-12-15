@@ -1,6 +1,8 @@
 // AI panel / home / about / login / global (theme, toast, font) checks.
 // Usage: node checks-ai-marketing.mjs [--widths 380,1280] [--themes dark,light] [check-name ...]
 import {
+    AI_INLINE_MIN_WIDTH,
+    aiSheetWidth,
     attachConsole,
     calendarFacts,
     consoleErrors,
@@ -197,7 +199,7 @@ const CHECKS = {
             await page.waitForSelector(SELECTORS.aiInput, { state: 'visible', timeout: 15000 })
             await page.waitForTimeout(500)
             const openedPressed = await page.locator(`${HEADER} ${SELECTORS.aiToggle}`).first().getAttribute('aria-pressed').catch(() => null)
-            const isInline = width >= 1024
+            const isInline = width >= AI_INLINE_MIN_WIDTH
             if (isInline) record(id, 'inline: aria-pressed=true after click', openedPressed === 'true', `aria-pressed=${openedPressed}`)
             if (isInline) {
                 const onStyle = await page.evaluate(() => {
@@ -217,7 +219,7 @@ const CHECKS = {
 
     // ---------------------------------------------------------------- inline layout
     aiInline: async () => {
-        await forEachMatrix([1024, 1280, 1920], async ({ page, id, width, theme }) => {
+        await forEachMatrix([1280, 1920], async ({ page, id, width, theme }) => {
             const before = await rectOf(page, SELECTORS.grid)
             await openAiPanel(page)
             const aside = await rectOf(page, AI)
@@ -253,17 +255,13 @@ const CHECKS = {
             record(id, 'aside has no own border/shadow of its own on start edge', await page.evaluate((target) => { const s = getComputedStyle(document.querySelector(target)); return s.borderLeftWidth === '0px' && s.boxShadow === 'none' }, AI))
             const aria = await page.evaluate((target) => { const el = document.querySelector(target); return { role: el.getAttribute('role'), orientation: el.getAttribute('aria-orientation') } }, HANDLE)
             record(id, 'handle role=separator vertical', aria.role === 'separator' && aria.orientation === 'vertical')
-            if (width === 1024) {
-                const cell = (await rectsOf(page, SELECTORS.weekdayCell, 7))[0]
-                record(id, 'INFO 1024 + AI 400: column width', 'info', `grid=${fmt(grid.width)} column=${fmt(cell?.width)} (D-2: lg threshold, Q-2)`)
-            }
             await commonAudit(page, id, { ignore: [/data-week-row|role=button|draggable/i] })
             await shot(page, `ai-inline-${width}-${theme}`)
         })
     },
 
     aiResize: async () => {
-        for (const width of [1024, 1280, 1920].filter((item) => MATRIX_WIDTHS.includes(item))) {
+        for (const width of [1280, 1920].filter((item) => MATRIX_WIDTHS.includes(item))) {
             await scene({ width, theme: 'dark' }, async ({ page, id }) => {
                 await openAiPanel(page)
                 const handle = await rectOf(page, HANDLE)
@@ -298,8 +296,6 @@ const CHECKS = {
                 await page.waitForTimeout(250)
                 const hover = await page.evaluate((target) => getComputedStyle(document.querySelector(target)).backgroundColor, HANDLE)
                 record(id, 'handle color changes on hover (ring)', hover !== hoverColor || hoverColor !== 'rgba(0, 0, 0, 0)', `idle=${hoverColor} hover=${hover}`)
-                const grid = await rectsOf(page, SELECTORS.weekdayCell, 7)
-                if (width === 1024) record(id, 'INFO 1024 at 320 panel: column width', 'info', `${fmt(grid[0]?.width)}px`)
                 await page.locator(MODEL_TRIGGER).click()
                 await page.getByRole('menuitemradio', { name: /Very Long/ }).click()
                 await page.waitForTimeout(300)
@@ -319,10 +315,16 @@ const CHECKS = {
 
     // ---------------------------------------------------------------- Sheet layout
     aiSheet: async () => {
-        await forEachMatrix([380, 768], async ({ page, context, id, width, theme }) => {
+        await forEachMatrix([380, 768, 1024], async ({ page, context, id, width, theme }) => {
+            const gridBefore = await rectOf(page, SELECTORS.grid)
+            const columnBefore = (await rectsOf(page, SELECTORS.weekdayCell, 1))[0]
             await openAiPanel(page)
+            const gridAfter = await rectOf(page, SELECTORS.grid)
+            const columnAfter = (await rectsOf(page, SELECTORS.weekdayCell, 1))[0]
+            const inlineAsides = await page.evaluate(({ aside, sheet }) => [...document.querySelectorAll(aside)].filter((element) => !element.closest(sheet)).length, { aside: AI, sheet: SELECTORS.sheetContent })
+            record(id, 'D-42 below 1280 the AI opens as a sheet over the grid: no inline aside, grid and column width unchanged', inlineAsides === 0 && near(gridAfter.width, gridBefore.width, 0.5) && near(columnAfter?.width, columnBefore?.width, 0.5), `inline=${inlineAsides} grid=${fmt(gridBefore.width)}->${fmt(gridAfter.width)} column=${fmt(columnBefore?.width)}->${fmt(columnAfter?.width)}`)
             const content = await rectOf(page, SELECTORS.sheetContent)
-            const expected = width < 640 ? width : 448
+            const expected = aiSheetWidth(width)
             record(id, `sheet right-flush, width ${expected} (full at 380, max-w-md from sm)`, near(content.right, width) && near(content.width, expected, 1), `x=${fmt(content.x)} w=${fmt(content.width)}`)
             const viewportHeight = await page.evaluate(() => window.innerHeight)
             record(id, 'sheet full height', near(content.y, 0) && near(content.height, viewportHeight, 1), `y=${fmt(content.y)} h=${fmt(content.height)}`)
@@ -366,20 +368,20 @@ const CHECKS = {
             const requests = await requestsFor(context, '/api/ai/providers')
             record(id, 'providers requested once per scene', requests.length >= 1, `count=${requests.length}`)
         })
-        for (const width of [1024]) {
+        for (const width of [AI_INLINE_MIN_WIDTH]) {
             await scene({ width, theme: 'dark', id: `calendar-sheet-boundary-${width}` }, async ({ page, id }) => {
                 await openAiPanel(page)
-                await page.setViewportSize({ width: 1000, height: 768 })
+                await page.setViewportSize({ width: width - 10, height: 800 })
                 await page.waitForTimeout(500)
                 const asideCount = await page.locator(AI).count()
-                record(id, 'crossing 1024 downward keeps exactly one AI panel', asideCount === 1, `asides=${asideCount}`)
+                record(id, `crossing ${width} downward keeps exactly one AI panel`, asideCount === 1, `asides=${asideCount}`)
                 const sheet = await rectOf(page, SELECTORS.sheetContent)
-                record(id, 'below 1024 the panel is the sheet', !!sheet, `sheet=${!!sheet}`)
-                await page.setViewportSize({ width: 1100, height: 768 })
+                record(id, `below ${width} the panel is the sheet (D-42)`, !!sheet, `sheet=${!!sheet}`)
+                await page.setViewportSize({ width: width + 20, height: 800 })
                 await page.waitForTimeout(500)
                 const inline = await rectOf(page, AI)
                 const overlayLeft = await rectOf(page, SELECTORS.sheetOverlay)
-                record(id, 'back above 1024: inline panel again and no scrim left', !!inline && near(inline.width, 400) && overlayLeft === null, `inline=${!!inline} overlay=${!!overlayLeft}`)
+                record(id, `back above ${width}: inline panel again and no scrim left`, !!inline && near(inline.width, 400) && overlayLeft === null, `inline=${!!inline} overlay=${!!overlayLeft}`)
             })
         }
     },
@@ -538,7 +540,8 @@ const CHECKS = {
                 record(id, 'refresh button stays at 36px with a long model name', near(refreshAfter?.width, 36, 1.2), `w=${fmt(refreshAfter?.width)}`)
                 const barOverflow = await page.evaluate((target) => { const el = document.querySelector(target); return el.scrollWidth - el.clientWidth }, AI_MODEL_BAR)
                 record(id, 'model bar has no horizontal overflow', barOverflow <= 0, `overflow=${barOverflow}`)
-                await shot(page, `selects-long-${width}-${theme}`, { clip: { x: Math.max(0, width - (width >= 1024 ? 400 : width)), y: 0, width: width >= 1024 ? 400 : width, height: 150 } })
+                const panelWidth = width >= AI_INLINE_MIN_WIDTH ? 400 : aiSheetWidth(width)
+                await shot(page, `selects-long-${width}-${theme}`, { clip: { x: Math.max(0, width - panelWidth), y: 0, width: panelWidth, height: 150 } })
                 await page.keyboard.press('Escape')
             })
         }
@@ -618,7 +621,7 @@ const CHECKS = {
                 const bubbles = [...root.querySelectorAll('[data-slot=bubble]')].map((el) => {
                     const r = el.getBoundingClientRect()
                     const s = getComputedStyle(el)
-                    return { role: el.getAttribute('data-role') ?? el.getAttribute('data-role-variant') ?? '', x: r.x, right: r.right, width: r.width, height: r.height, whiteSpace: s.whiteSpace, overflow: el.scrollWidth - el.clientWidth, text: el.textContent.slice(0, 30), radius: s.borderTopLeftRadius, weight: s.fontWeight }
+                    return { role: el.getAttribute('data-role') ?? el.getAttribute('data-role-variant') ?? '', x: r.x, right: r.right, width: r.width, height: r.height, whiteSpace: s.whiteSpace, overflow: el.scrollWidth - el.clientWidth, text: el.textContent.slice(0, 30), radius: s.borderTopLeftRadius, weight: s.fontWeight, isMarkdown: !!el.querySelector('[data-slot=markdown]') }
                 })
                 const scroller = [...root.querySelectorAll('div')].find((el) => getComputedStyle(el).overflowY === 'auto')
                 return { bubbles, scroller: scroller ? { top: scroller.scrollTop, height: scroller.scrollHeight, client: scroller.clientHeight } : null, rootRight: root.getBoundingClientRect().right, rootX: root.getBoundingClientRect().x }
@@ -629,7 +632,7 @@ const CHECKS = {
                 record(id, 'user bubble is right-aligned, assistant left-aligned', userBubble.right > assistantBubble.right - 1 && userBubble.x > assistantBubble.x - 1 && Math.abs(assistantBubble.x - (messages.rootX + 12)) < 2, `user=${fmt(userBubble.x)}..${fmt(userBubble.right)} assistant=${fmt(assistantBubble.x)}..${fmt(assistantBubble.right)}`)
                 record(id, 'bubbles stay inside the panel (<=85% + padding)', messages.bubbles.every((b) => b.right <= messages.rootRight - 11.5 && b.x >= messages.rootX + 11.5 && b.overflow <= 1), messages.bubbles.map((b) => `${fmt(b.x)}..${fmt(b.right)} o=${b.overflow}`).join(' | '))
                 record(id, 'bubble radius <= 2px and weight < 700', messages.bubbles.every((b) => parseFloat(b.radius) <= 2 && Number(b.weight) < 700), messages.bubbles.map((b) => `${b.radius}/${b.weight}`).join(','))
-                record(id, 'assistant bubble keeps line breaks (pre-wrap)', /pre-wrap/.test(assistantBubble.whiteSpace), assistantBubble.whiteSpace)
+                record(id, 'D-46 assistant reply is drawn as markdown (not pre-wrap); user bubble keeps pre-wrap', assistantBubble.isMarkdown && !/pre-wrap/.test(assistantBubble.whiteSpace) && !userBubble.isMarkdown && /pre-wrap/.test(userBubble.whiteSpace), `assistant=${assistantBubble.whiteSpace}/${assistantBubble.isMarkdown} user=${userBubble.whiteSpace}/${userBubble.isMarkdown}`)
             }
             record(id, 'message list auto-scrolled to the end', !!messages.scroller && messages.scroller.top + messages.scroller.client >= messages.scroller.height - 2, JSON.stringify(messages.scroller))
             const posts = await requestsFor(context, '/api/ai/completions/stream', 'POST')
@@ -724,6 +727,161 @@ const CHECKS = {
             record(id, 'long unbroken message wraps inside the bubble (no horizontal scroll)', overflow.scroll <= 1 && overflow.listOverflow.every((o) => o <= 0) && overflow.userRight <= overflow.rootRight - 11.5, JSON.stringify(overflow))
             record(id, 'user bubble max 85% of the message area', overflow.userWidth <= (overflow.rootWidth - 24) * 0.85 + 1, `bubble=${fmt(overflow.userWidth)} list=${fmt(overflow.rootWidth - 24)}`)
             await shot(page, 'ai-long-message-1280-dark', { clip: { x: 880, y: 0, width: 400, height: 800 } })
+        })
+    },
+
+    aiMarkdown: async () => {
+        const REPLY_END = 'text=컨텍스트에 없는 일정은'
+        const markdownFacts = (page) =>
+            page.evaluate((aside) => {
+                const root = document.querySelector(aside)
+                const bubble = [...root.querySelectorAll('[data-slot=bubble]')].at(-1)
+                const md = bubble?.querySelector('[data-slot=markdown]')
+                if (!md) return null
+                const style = (element) => getComputedStyle(element)
+                const rootRect = root.getBoundingClientRect()
+                const bubbleRect = bubble.getBoundingClientRect()
+                const children = [...md.children]
+                const table = bubble.querySelector('[data-slot=table-container]')
+                const pre = bubble.querySelector('pre')
+                const headings = [...bubble.querySelectorAll('h1,h2,h3,h4,h5,h6')]
+                const scroller = [...root.querySelectorAll('div')].find((element) => style(element).overflowY === 'auto')
+                return {
+                    tags: {
+                        heading: headings.length,
+                        table: bubble.querySelectorAll('table').length,
+                        pre: bubble.querySelectorAll('pre').length,
+                        code: bubble.querySelectorAll('code').length,
+                        li: bubble.querySelectorAll('li').length,
+                        blockquote: bubble.querySelectorAll('blockquote').length,
+                        strong: bubble.querySelectorAll('strong').length,
+                    },
+                    text: bubble.textContent,
+                    bodySize: style(md).fontSize,
+                    paragraphSize: md.querySelector('p') ? style(md.querySelector('p')).fontSize : null,
+                    headingSizes: headings.map((heading) => style(heading).fontSize),
+                    headingAnchors: headings.map((heading) => (heading.querySelector('a') ? style(heading.querySelector('a')).display : 'none')),
+                    rowGap: style(md).rowGap,
+                    gaps: children.slice(1).map((child, index) => ({ tag: child.tagName.toLowerCase(), gap: Math.round((child.getBoundingClientRect().top - children[index].getBoundingClientRect().bottom) * 10) / 10 })),
+                    bubble: { x: bubbleRect.x, right: bubbleRect.right, overflow: bubble.scrollWidth - bubble.clientWidth },
+                    root: { x: rootRect.x, right: rootRect.right, width: rootRect.width },
+                    table: table ? { overflowX: style(table).overflowX, overflowY: style(table).overflowY, scrolls: table.scrollWidth > table.clientWidth, right: table.getBoundingClientRect().right } : null,
+                    pre: pre ? { overflowX: style(pre).overflowX, overflowY: style(pre).overflowY, right: pre.getBoundingClientRect().right } : null,
+                    listOverflow: scroller ? scroller.scrollWidth - scroller.clientWidth : null,
+                    docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                }
+            }, AI)
+        const recordContainment = (id, facts, label) =>
+            record(
+                id,
+                `D-46 ${label}: bubble inside the panel, table and code scroll inside it`,
+                !!facts && facts.bubble.x >= facts.root.x + 11.5 && facts.bubble.right <= facts.root.right - 11.5 && facts.bubble.overflow <= 1 && facts.listOverflow <= 0 && facts.docOverflow === 0 && facts.table?.overflowX === 'auto' && facts.table?.overflowY === 'hidden' && facts.pre?.overflowX === 'auto' && facts.pre?.overflowY === 'hidden' && facts.table.right <= facts.bubble.right + 0.5 && facts.pre.right <= facts.bubble.right + 0.5,
+                JSON.stringify(facts && { panel: fmt(facts.root.width), bubble: [fmt(facts.bubble.x), fmt(facts.bubble.right), facts.bubble.overflow], list: facts.listOverflow, doc: facts.docOverflow, table: facts.table, pre: facts.pre }),
+            )
+        const recordMarkdown = (id, facts) => {
+            record(id, 'D-46 markdown drawn as elements (heading, table, pre/code, li, blockquote, strong)', !!facts && facts.tags.heading >= 1 && facts.tags.table >= 1 && facts.tags.pre >= 1 && facts.tags.code >= 2 && facts.tags.li >= 2 && facts.tags.blockquote >= 1 && facts.tags.strong >= 1, JSON.stringify(facts?.tags))
+            record(id, 'D-46 raw markdown markers (##, |---|, ```, **) are not left as text', !!facts && !/##|\|\s*-{3}|```|\*\*/.test(facts.text), facts?.text.slice(0, 120))
+            record(id, 'D-46 sizes: body and paragraphs 12px, h1-h3 14px, heading anchor hidden', !!facts && facts.bodySize === '12px' && facts.paragraphSize === '12px' && facts.headingSizes.every((size) => size === '14px') && facts.headingAnchors.every((display) => display === 'none'), JSON.stringify(facts && { body: facts.bodySize, p: facts.paragraphSize, h: facts.headingSizes, anchors: facts.headingAnchors }))
+            record(id, 'D-46 spacing: 8px between blocks, 20px before a heading (FU-02)', !!facts && facts.rowGap === '8px' && facts.gaps.every((item) => (/^h[1-6]$/.test(item.tag) ? near(item.gap, 20, 0.6) : near(item.gap, 8, 0.6))), JSON.stringify(facts && { rowGap: facts.rowGap, gaps: facts.gaps }))
+        }
+        const dragPanelTo = async (page, width, targetX) => {
+            const handle = await rectOf(page, HANDLE)
+            await page.mouse.move(handle.x + 0.5, 400)
+            await page.mouse.down()
+            await page.mouse.move(targetX, 400, { steps: 8 })
+            await page.mouse.up()
+            await page.waitForTimeout(300)
+            return (await rectOf(page, AI)).width
+        }
+
+        for (const theme of MATRIX_THEMES) {
+            await scene({ width: 1280, theme, id: `ai-md-1280-${theme}`, skipMatrix: true }, async ({ page, id }) => {
+                await openAiPanel(page)
+                await sendMessage(page, '이번 달 일정을 표로 요약해 줘')
+                await page.waitForSelector(REPLY_END, { timeout: 20000 })
+                await page.waitForTimeout(400)
+                const facts = await markdownFacts(page)
+                recordMarkdown(id, facts)
+                recordContainment(id, facts, 'inline 400')
+                await shot(page, `ai-md-1280-${theme}`)
+                await commonAudit(page, id, { ignore: [/data-week-row|role=button|draggable/i] })
+                if (theme !== 'dark') return
+                const narrow = await dragPanelTo(page, 1280, 1275)
+                record(id, 'D-46 panel dragged to the 320 minimum', near(narrow, 320, 1.5), `aside=${fmt(narrow)}`)
+                recordContainment(id, await markdownFacts(page), 'panel 320')
+                await shot(page, 'ai-md-panel-320-dark', { clip: { x: 1280 - 340, y: 0, width: 340, height: 800 } })
+                const wide = await dragPanelTo(page, 1280, 5)
+                record(id, 'D-46 panel dragged to the 640 maximum', near(wide, 640, 1.5), `aside=${fmt(wide)}`)
+                recordContainment(id, await markdownFacts(page), 'panel 640')
+                await shot(page, 'ai-md-panel-640-dark', { clip: { x: 1280 - 660, y: 0, width: 660, height: 800 } })
+            })
+        }
+
+        for (const [width, theme] of [[380, 'light'], [1024, 'dark']]) {
+            await scene({ width, theme, id: `ai-md-sheet-${width}-${theme}`, skipMatrix: true }, async ({ page, id }) => {
+                await openAiPanel(page)
+                await sendMessage(page, '이번 달 일정을 표로 요약해 줘')
+                await page.waitForSelector(REPLY_END, { timeout: 20000 })
+                await page.waitForTimeout(400)
+                const inSheet = await page.evaluate(({ aside, sheet }) => !!document.querySelector(`${sheet} ${aside}`), { aside: AI, sheet: SELECTORS.sheetContent })
+                const facts = await markdownFacts(page)
+                record(id, 'D-46 answer shown inside the AI sheet', inSheet, `inSheet=${inSheet}`)
+                recordMarkdown(id, facts)
+                recordContainment(id, facts, `sheet ${aiSheetWidth(width)}`)
+                await shot(page, `ai-md-sheet-${width}-${theme}`)
+            })
+        }
+
+        await scene({ width: 1280, theme: 'dark', cookies: { mock_stream_delay: 70 }, id: 'ai-md-streaming-1280-dark', skipMatrix: true }, async ({ page, id }) => {
+            await openAiPanel(page)
+            await sendMessage(page, '스트리밍 도중 마크다운')
+            const samples = []
+            for (let index = 0; index < 40; index += 1) {
+                await page.waitForTimeout(90)
+                const sample = await page.evaluate((aside) => {
+                    const root = document.querySelector(aside)
+                    const bubble = [...root.querySelectorAll('[data-slot=bubble]')].at(-1)
+                    const rootRect = root.getBoundingClientRect()
+                    const rect = bubble?.getBoundingClientRect()
+                    return { length: bubble?.textContent.length ?? 0, streaming: !!root.querySelector('button[aria-label="중지"]') || [...root.querySelectorAll('button')].some((button) => button.textContent.trim() === '중지'), inside: !rect || (rect.right <= rootRect.right - 11.5 && bubble.scrollWidth - bubble.clientWidth <= 1), doc: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+                }, AI)
+                samples.push(sample)
+                if (!sample.streaming && sample.length > 0 && index > 2) break
+            }
+            const midSamples = samples.filter((sample) => sample.streaming && sample.length > 0)
+            record(id, 'D-46 streaming: partial markdown sampled mid-stream', midSamples.length >= 3, `mid=${midSamples.length} lengths=${midSamples.map((sample) => sample.length).join(',')}`)
+            record(id, 'D-46 streaming: bubble never overflows the panel, no document overflow', samples.every((sample) => sample.inside && sample.doc === 0), JSON.stringify(samples.filter((sample) => !sample.inside || sample.doc !== 0)).slice(0, 200))
+            await page.waitForSelector(REPLY_END, { timeout: 20000 })
+            await page.waitForTimeout(300)
+            recordMarkdown(id, await markdownFacts(page))
+        })
+
+        await scene({ width: 1280, theme: 'dark', cookies: { mock_ai_reply: 'html' }, id: 'ai-md-html-1280-dark', skipMatrix: true }, async ({ page, context, id }) => {
+            await openAiPanel(page)
+            await sendMessage(page, 'HTML 섞인 답변')
+            await page.waitForSelector('text=HTML 답변 끝', { timeout: 20000 })
+            await page.waitForTimeout(600)
+            const html = await page.evaluate((aside) => {
+                const bubble = [...document.querySelector(aside).querySelectorAll('[data-slot=bubble]')].at(-1)
+                const elements = [...bubble.querySelectorAll('*')]
+                return {
+                    dangerous: elements.filter((element) => ['SCRIPT', 'IMG', 'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'SOURCE', 'image'].includes(element.tagName)).map((element) => element.tagName),
+                    eventAttributes: elements.flatMap((element) => [...element.attributes].filter((attribute) => /^on/i.test(attribute.name)).map((attribute) => `${element.tagName}[${attribute.name}]`)),
+                    srcAttributes: elements.filter((element) => element.hasAttribute('src') || element.hasAttribute('srcset')).map((element) => element.tagName),
+                    unsafeLinks: [...bubble.querySelectorAll('a[href]')].map((anchor) => anchor.getAttribute('href')).filter((href) => /^\s*(javascript|data|vbscript):/i.test(href)),
+                    links: [...bubble.querySelectorAll('a[href]')].map((anchor) => anchor.getAttribute('href')),
+                    allowedInline: { u: bubble.querySelectorAll('u').length, kbd: bubble.querySelectorAll('kbd,[data-slot=kbd]').length, strong: bubble.querySelectorAll('strong').length },
+                    pwned: window.__qaPwned ?? null,
+                    text: bubble.textContent,
+                }
+            }, AI)
+            const leaked = context.qa.blocked.filter((item) => /evil\.test/.test(item.host))
+            record(id, 'D-46 HTML is not turned into elements (no script, img, iframe, media, src)', html.dangerous.length === 0 && html.srcAttributes.length === 0, JSON.stringify({ dangerous: html.dangerous, src: html.srcAttributes }))
+            record(id, 'D-46 no event-handler attributes and nothing executed', html.eventAttributes.length === 0 && html.pwned === null, JSON.stringify({ events: html.eventAttributes, pwned: html.pwned }))
+            record(id, 'D-46 javascript:/data: links are not links', html.unsafeLinks.length === 0, JSON.stringify(html.links))
+            record(id, 'D-46 image syntax (including nested FU-01 bypass) loads nothing and its URL is gone', leaked.length === 0 && !/evil\.test\/(leak|nested|double)/.test(html.text), JSON.stringify({ blocked: leaked, text: html.text.slice(0, 160) }))
+            record(id, 'D-46 raw HTML shows as plain text; <u>/<kbd>/** still render', html.text.includes('<script>window.__qaPwned = 1</script>') && html.allowedInline.u === 1 && html.allowedInline.kbd >= 1 && html.allowedInline.strong === 1, JSON.stringify(html.allowedInline))
+            await shot(page, 'ai-md-html-1280-dark', { clip: { x: 880, y: 0, width: 400, height: 800 } })
         })
     },
 

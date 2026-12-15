@@ -56,3 +56,16 @@
 - 조사 · 결정 · 배치안 · 기반 메모: [../memory/sharpening-redesign/](../memory/sharpening-redesign/decisions.md)
 - 검증 결과 · 남은 문제 · 결정이 필요한 것 · 테스트 부채: [../quality-assurance/2026-12-15-sharpening-redesign.md](../quality-assurance/2026-12-15-sharpening-redesign.md)
 - 화면 측정 도구: [../utils/sharpening-visual-qa/](../utils/sharpening-visual-qa/README.md)
+
+## 후속 작업 (2026-12-15, 브랜치 `feat/redesign-followups`)
+
+검증 결과 문서의 결정 항목을 사용자 지시("다 추천대로")에 따라 반영했다.
+
+| 내용 | 커밋 |
+| --- | --- |
+| 결정 기록(D-42 ~ D-48) | `14de64a` |
+| 주마다 그려지는 일정 조각 모두에 제목 | `2899659` |
+| 조회 실패 화면(`error.tsx`), 폼 검증 문구 한국어화 | `4e7c407` |
+| AI 답변 마크다운 렌더링, AI 패널 옆 배치 기준 1280px, 모바일 사이드바 내보내기 | `239b4f3` |
+
+진행: 구현 2개 병렬(그리드 · 폼 · 오류 화면은 opus, AI · 셸은 sonnet) → 리뷰(opus, 지적 2건 중 blocker 1건: 이미지 구문 우회) → 지적 반영과 측정 스크립트 갱신 · 전체 재측정 · 최종 검증(opus). 수치는 검증 결과 문서 4절에 있다.

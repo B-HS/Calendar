@@ -65,8 +65,8 @@ const withPage = async ({ width = 1280, theme = 'dark', height, coarse = false, 
     } catch (error) {
         record(id, 'run-error', false, String(error).split('\n')[0].slice(0, 300))
     } finally {
-        const expected500 = Boolean(cookies.mock_fail)
-        const errors = consoleErrors(messages).filter((item) => !(expected500 && /status of 500|mock failure/.test(item.text)))
+        const expected500 = Boolean(cookies.mock_fail || cookies.mock_unauth)
+        const errors = consoleErrors(messages).filter((item) => !(expected500 && /status of (500|401)|mock failure|mock unauthorized/.test(item.text)))
         if (errors.length) record(id, 'console-errors', false, errors.map((item) => item.text).join(' || ').slice(0, 400))
         const hydration = hydrationWarnings(messages)
         if (hydration.length) record(id, 'hydration-warnings', false, hydration.map((item) => item.text).join(' || ').slice(0, 300))
@@ -728,7 +728,7 @@ const CHECKS = {
                 const opened = await state()
                 record(id, 'sheet-288-left-full-height', near(opened.sheetX, 0) && near(opened.sheetW, 288) && near(opened.sheetBottom, 800), `x=${fmt(opened.sheetX)} w=${fmt(opened.sheetW)} bottom=${fmt(opened.sheetBottom)}`)
                 record(id, 'sheet-sidebar-fills-width-and-height', near(opened.sidebarW, 288, 1.5) && near(opened.sidebarBottom, 800, 1), `sidebarW=${fmt(opened.sidebarW)} bottom=${fmt(opened.sidebarBottom)}`)
-                record(id, 'sheet-12-group-rows-no-export', opened.rows === 12 && !opened.hasExport, `rows=${opened.rows} hasExport=${opened.hasExport}`)
+                record(id, 'sheet-12-group-rows-with-export (D-47)', opened.rows === 12 && opened.hasExport, `rows=${opened.rows} hasExport=${opened.hasExport}`)
                 record(id, 'sheet-head-40-and-title', near(opened.head, 40, 1) && opened.title === 'bcalendar', `head=${fmt(opened.head)} title=${opened.title}`)
                 record(id, 'sheet-scrim-covers-viewport', near(opened.overlayW, 380) && near(opened.overlayH, 800), `${fmt(opened.overlayW)}x${fmt(opened.overlayH)} bg=${opened.overlayBg}`)
                 record(id, 'sheet-radius-0', parseFloat(opened.radius) === 0, `radius=${opened.radius}`)
@@ -777,6 +777,105 @@ const CHECKS = {
         })
     },
 
+    mobileExport: async () => {
+        const openSheet = async (page) => {
+            await page.getByRole('button', { name: '사이드바 열기' }).click()
+            await page.waitForSelector(`${SELECTORS.sheetContent} ${SELECTORS.groupRow}`, { state: 'visible' })
+            await page.waitForTimeout(450)
+        }
+        const exportInfo = (page) =>
+            page.evaluate((content) => {
+                const sheet = document.querySelector(content)
+                const sidebar = sheet?.querySelector('div.min-h-0.flex-1')
+                const area = [...(sidebar?.children ?? [])].find((child) => child.querySelector('h2')?.textContent === '내보내기')
+                const rect = area?.getBoundingClientRect()
+                const sheetRect = sheet?.getBoundingClientRect()
+                const buttons = area
+                    ? [...area.querySelectorAll('button, a')].map((element) => {
+                          const box = element.getBoundingClientRect()
+                          return { text: element.textContent.trim(), tag: element.tagName.toLowerCase(), left: box.left, right: box.right, width: box.width, height: box.height, href: element.getAttribute('href'), download: element.getAttribute('download'), radius: getComputedStyle(element).borderTopLeftRadius }
+                      })
+                    : []
+                return {
+                    hasArea: !!area,
+                    rows: sheet ? sheet.querySelectorAll('[role=checkbox][data-group-id]').length : 0,
+                    borderTop: area ? getComputedStyle(area).borderTopWidth : null,
+                    top: rect?.top,
+                    bottom: rect?.bottom,
+                    sheetLeft: sheetRect?.left,
+                    sheetRight: sheetRect?.right,
+                    sheetBottom: sheetRect?.bottom,
+                    sidebarScroll: sidebar ? sidebar.scrollHeight - sidebar.clientHeight : null,
+                    buttons,
+                    vh: window.innerHeight,
+                }
+            }, SELECTORS.sheetContent)
+        const dialogState = (page) =>
+            page.evaluate(() => {
+                const dialog = document.querySelector('[data-slot=dialog-content]')
+                const sheet = document.querySelector('[data-slot=sheet-content]')
+                const active = document.activeElement
+                if (!dialog) return { dialog: false, sheet: !!sheet, active: active?.getAttribute('aria-label') ?? (active?.textContent ?? '').trim().slice(0, 30), activeInSheet: !!sheet && sheet.contains(active) }
+                const rect = dialog.getBoundingClientRect()
+                const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + 24)
+                return { dialog: true, sheet: !!sheet, onTop: dialog.contains(hit), focusInside: dialog.contains(active), rect: { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom }, vw: window.innerWidth, vh: window.innerHeight }
+            })
+        for (const theme of THEMES) {
+            await withPage({ width: 380, theme, label: 'sheet-export' }, async ({ page, id }) => {
+                await openSheet(page)
+                const info = await exportInfo(page)
+                record(id, 'D-47 sheet shows the export area (heading, 1px top line) under 12 group rows', info.hasArea && info.borderTop === '1px' && info.rows === 12, `hasArea=${info.hasArea} borderTop=${info.borderTop} rows=${info.rows}`)
+                record(id, 'D-47 export area sits at the sheet bottom inside the viewport', info.hasArea && near(info.bottom, info.sheetBottom, 1) && info.bottom <= info.vh + TOL, `top=${fmt(info.top)} bottom=${fmt(info.bottom)} sheetBottom=${fmt(info.sheetBottom)} sidebarScroll=${info.sidebarScroll}`)
+                const [caldav, ics] = info.buttons
+                record(
+                    id,
+                    'D-47 CalDAV button and .ics download link, same size, inside the sheet padding',
+                    info.buttons.length === 2 && caldav.text.startsWith('CalDAV') && ics.tag === 'a' && /\.ics$/.test(ics.href ?? '') && ics.download === 'calendar.ics' && near(caldav.width, ics.width) && near(caldav.height, ics.height) && info.buttons.every((button) => button.left >= info.sheetLeft + 11.5 && button.right <= info.sheetRight - 11.5 && parseFloat(button.radius) <= 2),
+                    info.buttons.map((button) => `${button.tag}:${button.text}:${fmt(button.left)}-${fmt(button.right)}x${fmt(button.height)} r=${button.radius}`).join(' | '),
+                )
+                await shot(page, `sheet-export-380-${theme}`)
+                const caldavButton = page.locator(SELECTORS.sheetContent).getByRole('button', { name: 'CalDAV 프로필 저장' })
+                await caldavButton.click()
+                await page.waitForSelector(DIALOG, { state: 'visible' })
+                await page.waitForTimeout(400)
+                const opened = await dialogState(page)
+                record(id, 'D-47 CalDAV dialog opens above the sheet, inside the viewport, focus inside', opened.dialog && opened.sheet && opened.onTop && opened.focusInside && inViewport({ x: opened.rect.x, y: opened.rect.y, right: opened.rect.right, bottom: opened.rect.bottom }, { width: opened.vw, height: opened.vh }), JSON.stringify(opened))
+                await shot(page, `sheet-caldav-380-${theme}`)
+                await page.keyboard.press('Escape')
+                await page.waitForTimeout(500)
+                const afterEsc = await dialogState(page)
+                record(id, 'D-47 Esc closes only the dialog; sheet stays and focus returns to the CalDAV button in it', !afterEsc.dialog && afterEsc.sheet && afterEsc.active.startsWith('CalDAV') && afterEsc.activeInSheet, JSON.stringify(afterEsc))
+                await caldavButton.click()
+                await page.waitForSelector(DIALOG, { state: 'visible' })
+                await page.waitForTimeout(350)
+                await page.locator(DIALOG).getByRole('button', { name: '저장' }).click()
+                await page.waitForTimeout(500)
+                const afterSave = await dialogState(page)
+                record(id, 'D-47 dialog save closes the dialog; sheet stays and focus returns to the CalDAV button', !afterSave.dialog && afterSave.sheet && afterSave.active.startsWith('CalDAV') && afterSave.activeInSheet, JSON.stringify(afterSave))
+                await page.keyboard.press('Escape')
+                await page.waitForTimeout(500)
+                const afterSheet = await activeInfo(page)
+                record(id, 'D-47 next Esc closes the sheet and focus returns to the menu button', (await page.locator(SELECTORS.sheetContent).count()) === 0 && afterSheet.label === '사이드바 열기', JSON.stringify(afterSheet))
+            })
+        }
+        await withPage({ width: 380, theme: 'light', cookies: { mock_fail: 'subscription' }, label: 'sheet-no-subscription' }, async ({ page, id }) => {
+            await openSheet(page)
+            await page.waitForTimeout(1500)
+            const info = await exportInfo(page)
+            record(id, 'D-47 no subscription (subscription fetch fails): no export area in the sheet, groups still listed', !info.hasArea && info.rows === 12, `hasArea=${info.hasArea} rows=${info.rows}`)
+            await shot(page, 'sheet-no-subscription-380-light')
+        })
+        await withPage({ width: 380, theme: 'dark', cookies: { mock_empty: 'subscription' }, label: 'sheet-created-subscription' }, async ({ page, context, id }) => {
+            await openSheet(page)
+            const info = await waitFor(async () => {
+                const current = await exportInfo(page)
+                return current.hasArea ? current : null
+            }, { timeout: 8000 })
+            const created = await requestsFor(context, '/api/calendar/subscription', 'POST')
+            record(id, 'D-47 mock_empty=subscription: the app creates one (POST) and the sheet then shows the export area', !!info?.hasArea && created.length >= 1, `hasArea=${!!info?.hasArea} posts=${created.length}`)
+        })
+    },
+
     sheetFocus: async () => {
         for (const theme of THEMES) {
             await withPage({ width: 380, theme, label: 'sheet-focus' }, async ({ page, id }) => {
@@ -812,7 +911,7 @@ const CHECKS = {
     },
 
     boundaries: async () => {
-        for (const width of [767, 768, 1023, 1024]) {
+        for (const width of [767, 768, 1023, 1024, 1279, 1280]) {
             await withPage({ width, theme: 'dark', label: 'boundary' }, async ({ page, id }) => {
                 const facts = await page.evaluate(
                     ({ sidebarSelector, menuSelector, header }) => {
@@ -830,7 +929,7 @@ const CHECKS = {
                 record(id, 'boundary-sidebar-inline-iff-768-up', facts.sidebar === inline && facts.menu === !inline && near(facts.headerH, inline ? 44 : 40) && facts.overflow === 0, JSON.stringify(facts))
                 await openAiPanel(page)
                 const ai = await page.evaluate(({ aside, sheet }) => ({ inline: !!document.querySelector(`${aside}`) && !document.querySelector(`${sheet} ${aside}`), inSheet: !!document.querySelector(`${sheet}`) }), { aside: SELECTORS.aiPanel, sheet: SELECTORS.sheetContent })
-                record(id, 'boundary-ai-inline-iff-1024-up', width >= AI_INLINE_MIN_WIDTH ? !ai.inSheet : ai.inSheet, JSON.stringify(ai))
+                record(id, 'boundary-ai-inline-iff-1280-up (D-42)', width >= AI_INLINE_MIN_WIDTH ? ai.inline && !ai.inSheet : ai.inSheet && !ai.inline, JSON.stringify(ai))
             })
         }
     },
@@ -1007,13 +1106,59 @@ const CHECKS = {
                 record(id, 'error-boundary-retry-recovers-grid', recovered === 1, `grid=${recovered}`)
             })
         }
-        await withPage({ width: 1280, theme: 'dark', calendar: false, cookies: { mock_fail: 'events' }, label: 'events-500' }, async ({ page, id }) => {
-            const response = await page.goto(`${BASE}/calendar`, { waitUntil: 'domcontentloaded' })
-            await waitForApp(page, { extra: 800 })
-            const text = (await page.evaluate(() => document.body.innerText)).slice(0, 160).replace(/\s+/g, ' ')
-            record(id, 'events-500-page', null, `status=${response?.status()} text=${text}`)
-            await shot(page, 'events-500-1280-dark')
-        })
+        const loadErrorScenes = [
+            [1280, 'dark', { mock_fail: 'events' }, 'events-500'],
+            [1280, 'light', { mock_fail: 'events' }, 'events-500'],
+            [380, 'dark', { mock_fail: 'events' }, 'events-500'],
+            [380, 'light', { mock_fail: 'events' }, 'events-500'],
+            [1280, 'dark', { mock_fail: 'groups' }, 'groups-500'],
+            [380, 'light', { mock_unauth: 'events' }, 'events-401'],
+        ]
+        for (const [width, theme, cookies, label] of loadErrorScenes) {
+            await withPage({ width, theme, calendar: false, cookies, label }, async ({ page, context, id }) => {
+                await page.goto(`${BASE}/calendar`, { waitUntil: 'domcontentloaded' })
+                await page.waitForSelector('[role=alert] h1', { state: 'visible', timeout: 30000 }).catch(() => {})
+                await waitForApp(page, { extra: 500 })
+                const info = await page.evaluate(() => {
+                    const alerts = [...document.querySelectorAll('[role=alert]')].filter((element) => element.getBoundingClientRect().width > 0)
+                    const alert = alerts[0]
+                    const rect = alert?.getBoundingClientRect()
+                    const heading = alert?.querySelector('h1')
+                    const headingRect = heading?.getBoundingClientRect()
+                    const button = alert?.querySelector('button')
+                    const buttonRect = button?.getBoundingClientRect()
+                    return {
+                        url: location.pathname,
+                        alerts: alerts.length,
+                        heading: heading?.textContent ?? null,
+                        headingStyle: heading ? `${getComputedStyle(heading).fontSize}/${getComputedStyle(heading).fontWeight}` : null,
+                        button: button?.textContent.trim() ?? null,
+                        buttonRadius: button ? getComputedStyle(button).borderTopLeftRadius : null,
+                        rect: rect ? { width: rect.width, height: rect.height } : null,
+                        headingCenter: headingRect ? headingRect.left + headingRect.width / 2 : null,
+                        buttonCenter: buttonRect ? buttonRect.left + buttonRect.width / 2 : null,
+                        bodyText: document.body.innerText.replace(/\s+/g, ' ').slice(0, 200),
+                        grid: !!document.querySelector('[role=grid]'),
+                        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                        vw: document.documentElement.clientWidth,
+                        vh: window.innerHeight,
+                    }
+                })
+                record(id, 'D-44 load failure shows the Korean error screen (role=alert, heading, retry)', info.url === '/calendar' && info.alerts === 1 && info.heading === '데이터를 불러올 수 없습니다.' && info.button === '다시 시도' && !info.grid, JSON.stringify({ url: info.url, alerts: info.alerts, heading: info.heading, button: info.button, grid: info.grid }))
+                record(id, 'D-44 no Next default screen, no English text, no error message or digest', !/Application error|client-side exception|This page couldn|Something went wrong|Unhandled Runtime Error|Internal Server Error|mock failure|mock unauthorized|Unauthorized|digest/i.test(info.bodyText), info.bodyText)
+                record(id, 'D-44 alert fills the viewport and centers heading and retry', !!info.rect && near(info.rect.width, info.vw) && info.rect.height >= info.vh - 1 && near(info.headingCenter, info.vw / 2, 1.5) && near(info.buttonCenter, info.vw / 2, 1.5) && info.overflow === 0, JSON.stringify({ rect: info.rect, headingCenter: fmt(info.headingCenter), buttonCenter: fmt(info.buttonCenter), vw: info.vw, overflow: info.overflow }))
+                record(id, 'D-44 heading 14px/600, retry button control radius', info.headingStyle === '14px/600' && parseFloat(info.buttonRadius) <= 2, `${info.headingStyle} radius=${info.buttonRadius}`)
+                await shot(page, `load-error-${label}-${width}-${theme}`)
+                await context.clearCookies({ name: Object.keys(cookies)[0] })
+                await page.getByRole('button', { name: '다시 시도' }).click()
+                const recovered = await page
+                    .waitForFunction(({ grid, bar, cell }) => document.querySelectorAll(grid).length > 0 && document.querySelectorAll(cell).length === 42 && document.querySelectorAll(bar).length > 0, { grid: SELECTORS.grid, bar: SELECTORS.eventBar, cell: SELECTORS.cell }, { timeout: 30000 })
+                    .then(() => true)
+                    .catch(() => false)
+                const leftover = await page.evaluate(() => [...document.querySelectorAll('[role=alert]')].filter((element) => /데이터를 불러올 수 없습니다/.test(element.textContent)).length)
+                record(id, 'D-44 retry after the failure clears redraws the calendar', recovered && leftover === 0, `recovered=${recovered} errorScreens=${leftover}`)
+            })
+        }
         await withPage({ width: 380, theme: 'light', cookies: { mock_empty: 'events,groups' }, allowEmpty: true, label: 'empty' }, async ({ page, id }) => {
             const rows = await page.locator(SELECTORS.groupRow).count()
             const info = await page.evaluate((selector) => {

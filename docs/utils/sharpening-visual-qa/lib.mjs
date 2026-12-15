@@ -17,7 +17,9 @@ export const VIEWPORTS = {
 export const WIDTHS = Object.keys(VIEWPORTS).map(Number)
 export const THEMES = ['dark', 'light']
 export const SIDEBAR_MIN_WIDTH = 768
-export const AI_INLINE_MIN_WIDTH = 1024
+export const AI_INLINE_MIN_WIDTH = 1280
+export const AI_SHEET_MAX_WIDTH = 448
+export const aiSheetWidth = (width) => (width < 640 ? width : AI_SHEET_MAX_WIDTH)
 export const isSidebarVisible = (width) => width >= SIDEBAR_MIN_WIDTH
 export const isAiInline = (width) => width >= AI_INLINE_MIN_WIDTH
 
@@ -263,7 +265,7 @@ export const calendarFacts = async (page) =>
         }
     }, SELECTORS)
 
-/** Opens the AI assistant: the header toggle, then waits for the textarea (inline aside at >= 1024, Sheet below). */
+/** Opens the AI assistant: the header toggle, then waits for the textarea (inline aside at >= 1280 (D-42), Sheet below). */
 export const openAiPanel = async (page) => {
     await page.locator(SELECTORS.aiToggle).first().click()
     await page.waitForSelector(SELECTORS.aiInput, { state: 'visible', timeout: 20000 })

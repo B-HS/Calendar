@@ -1,6 +1,6 @@
 // Grid area checks: month grid, event bars, event menu, event overlays.
 // Run: node checks-grid.mjs [check ...] [--widths 380,768,1024,1280,1920] [--themes dark,light] [--tag run]
-import { MOCK, SHOTS, attachConsole, collectQa, createRecorder, gotoCalendar, launch, measure, openAiPanel, openContext, runChecks } from './lib.mjs'
+import { AI_INLINE_MIN_WIDTH, MOCK, SHOTS, attachConsole, collectQa, createRecorder, gotoCalendar, launch, measure, openAiPanel, openContext, runChecks } from './lib.mjs'
 
 const argv = process.argv.slice(2)
 const FLAGS = ['--widths', '--themes', '--tag']
@@ -306,15 +306,32 @@ const gridFacts = (page) =>
             const layer = bar.closest('.pointer-events-none.absolute')
             const style = getComputedStyle(bar)
             const titleSpan = bar.querySelector(':scope > span.truncate')
+            const titleStyle = titleSpan ? getComputedStyle(titleSpan) : null
             const time = titleSpan?.querySelector(':scope > span') ?? null
             const layers = [...bar.querySelectorAll(':scope > span[aria-hidden="true"]')]
+            const label = bar.getAttribute('aria-label') ?? ''
+            const [, eventTitle = '', eventStart = ''] = label.match(/^(.*), (\d{4}-\d{2}-\d{2})(?: - \d{4}-\d{2}-\d{2})?$/) ?? []
+            const rowRect = row.getBoundingClientRect()
+            const barRect = bar.getBoundingClientRect()
+            const startCol = Math.round((barRect.left - rowRect.left - 1) / (rowRect.width / 7))
+            const firstCellDate = row.querySelectorAll(':scope > [role="gridcell"]')[startCol]?.getAttribute('aria-label') ?? null
             return {
-                label: bar.getAttribute('aria-label'),
+                label,
+                eventTitle,
+                eventStart,
+                firstCellDate,
+                isStartFragment: firstCellDate === eventStart,
                 wi: rows.indexOf(row),
                 rect: box(bar),
                 layerRect: box(layer),
                 text: titleSpan ? titleSpan.textContent : '',
+                titleText: titleSpan ? [...titleSpan.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent).join('') : '',
+                titleRect: titleSpan ? box(titleSpan) : null,
+                titleStyle: titleStyle ? { textOverflow: titleStyle.textOverflow, whiteSpace: titleStyle.whiteSpace, overflowX: titleStyle.overflowX } : null,
+                titleClipped: titleSpan ? titleSpan.scrollWidth > titleSpan.clientWidth + 0.5 : false,
                 hasTitle: !!titleSpan,
+                paddingStart: style.paddingLeft,
+                radiusStart: style.borderTopLeftRadius,
                 time: time ? { text: time.textContent, display: getComputedStyle(time).display } : null,
                 color: C.toRgb(style.color, `rgb(${T.card})`),
                 weight: style.fontWeight,
@@ -473,8 +490,18 @@ const checkGridLayout = async (page, id, width) => {
     })
     record(id, 'bars start below date numbers (top-7, no overlap)', covering.length === 0, covering.slice(0, 3).map((bar) => bar.label).join(' | '))
     record(id, 'bars: text foreground, weight 500', visibleBars.every((bar) => rgbDistance(bar.color, T.foreground) <= 3 && bar.weight === '500'), `${visibleBars[0]?.color} fg=${T.foreground}`)
-    const startBars = visibleBars.filter((bar) => bar.hasTitle)
-    record(id, 'start segments have title and start strip; continuation segments are blank tint', startBars.every((bar) => bar.strip && bar.text.length > 0) && visibleBars.filter((bar) => !bar.hasTitle).every((bar) => !bar.strip && bar.layerCount === 1), `start=${startBars.length} continuation=${visibleBars.length - startBars.length}`)
+    const startBars = visibleBars.filter((bar) => bar.isStartFragment)
+    const continuationBars = visibleBars.filter((bar) => !bar.isStartFragment)
+    const untitled = visibleBars.filter((bar) => !bar.hasTitle || bar.titleText !== bar.eventTitle)
+    record(id, 'D-43 every fragment shows its event title (start, later weeks, started before the grid)', untitled.length === 0 && continuationBars.length > 0, `start=${startBars.length} continuation=${continuationBars.length} bad=${untitled.slice(0, 3).map((bar) => `${bar.label}:"${bar.titleText}"`).join(' | ')}`)
+    const badTruncation = visibleBars.filter((bar) => !bar.titleStyle || bar.titleStyle.textOverflow !== 'ellipsis' || bar.titleStyle.whiteSpace !== 'nowrap' || bar.titleStyle.overflowX !== 'hidden' || bar.titleRect.height > 20 || bar.titleRect.right > bar.rect.right + 0.5)
+    record(id, 'D-43 titles stay on one line and end with an ellipsis inside the bar', badTruncation.length === 0, `bad=${badTruncation.slice(0, 3).map((bar) => bar.label).join(' | ')} clipped(continuation)=${continuationBars.filter((bar) => bar.titleClipped).map((bar) => bar.eventTitle.slice(0, 10)).join(',')}`)
+    const badStart = startBars.filter((bar) => !bar.strip || bar.layerCount !== 2 || bar.paddingStart !== '10px' || bar.radiusStart !== '2px')
+    const badContinuation = continuationBars.filter((bar) => bar.strip || bar.layerCount !== 1 || bar.paddingStart !== '6px' || bar.radiusStart !== '0px' || bar.time)
+    record(id, 'D-43 4px strip, start padding, start radius and start time only on the start fragment', badStart.length === 0 && badContinuation.length === 0, `badStart=${badStart.slice(0, 2).map((bar) => `${bar.label} ${bar.paddingStart}/${bar.radiusStart}/${bar.layerCount}`).join(' | ')} badContinuation=${badContinuation.slice(0, 2).map((bar) => `${bar.label} ${bar.paddingStart}/${bar.radiusStart}/${bar.layerCount}/${bar.time?.text ?? '-'}`).join(' | ')}`)
+    const tripContinuation = continuationBars.find((bar) => bar.eventTitle === '주 넘김 출장')
+    const beforeGrid = continuationBars.find((bar) => bar.eventTitle === '월 넘김 전월 행사' && bar.wi === 0)
+    record(id, 'D-43 seeded cases: week-crossing trip continuation and the event starting before the grid show titles', !!tripContinuation && !!beforeGrid && !!beforeGrid.eventStart && beforeGrid.eventStart < beforeGrid.firstCellDate, `trip=${tripContinuation?.titleText ?? 'none'} beforeGrid=${beforeGrid ? `${beforeGrid.eventStart} < ${beforeGrid.firstCellDate} "${beforeGrid.titleText}"` : 'none'}`)
     const timed = startBars.filter((bar) => bar.time)
     const wantDisplay = width >= 900 ? 'inline' : 'none'
     record(id, `time label display ${wantDisplay} (900px branch)`, timed.length > 0 && timed.every((bar) => bar.time.display === wantDisplay), `timed=${timed.length} displays=${[...new Set(timed.map((bar) => bar.time.display))].join(',')}`)
@@ -1002,8 +1029,8 @@ const CHECKS = {
                 else record(id, 'form footer buttons in one row at sm+', !stacked, JSON.stringify(form.buttons))
                 await page.locator(DIALOG).getByRole('button', { name: '저장' }).click()
                 await page.waitForTimeout(250)
-                const invalid = await page.evaluate(() => ({ error: document.querySelector('[data-slot=dialog-content] [data-slot=field-error]')?.textContent ?? null, ariaInvalid: document.querySelector('#event-title')?.getAttribute('aria-invalid'), labelInvalid: document.querySelector('label[for=event-title]')?.getAttribute('data-invalid') }))
-                record(id, 'empty title shows a field error and aria-invalid', !!invalid.error && invalid.ariaInvalid === 'true' && invalid.labelInvalid === 'true', JSON.stringify(invalid))
+                const emptyErrors = await fieldErrors(page, DIALOG)
+                record(id, 'D-45 empty title: Korean message under the title, aria-invalid and invalid label', emptyErrors.length === 1 && emptyErrors[0].field === 'event-title' && emptyErrors[0].text === '제목을 입력하세요.' && emptyErrors[0].below && emptyErrors[0].ariaInvalid === 'true' && emptyErrors[0].labelInvalid === 'true', JSON.stringify(emptyErrors))
                 await page.screenshot({ path: shotPath(`form-error-${width}${height ? `x${height}` : ''}-${theme}`) })
                 await page.locator(DIALOG).getByRole('checkbox').click()
                 await page.waitForTimeout(150)
@@ -1021,6 +1048,32 @@ const CHECKS = {
                 })
                 record(id, 'form stays inside viewport with time fields; checked swatch ring', inViewport(formAfter.rect, viewport) && !!formAfter.checkedShadow && formAfter.checkedShadow !== 'none', `${fmt(formAfter.rect)} ring=${formAfter.checkedShadow?.slice(0, 60)}`)
                 await page.screenshot({ path: shotPath(`form-filled-${width}${height ? `x${height}` : ''}-${theme}`) })
+                const formStart = await page.locator('#event-start').inputValue()
+                await page.locator('#event-title').fill('')
+                await page.locator('#event-end').fill(addDays(formStart, -1))
+                await page.locator(DIALOG).getByRole('button', { name: '저장' }).click()
+                await page.waitForTimeout(250)
+                const dateErrors = await fieldErrors(page, DIALOG)
+                const endDateError = dateErrors.find((error) => error.field === 'event-end')
+                record(id, 'D-45 empty title + end date before start: two Korean messages, each under its field', dateErrors.length === 2 && dateErrors.some((error) => error.field === 'event-title' && error.text === '제목을 입력하세요.') && endDateError?.text === '종료일은 시작일과 같거나 이후여야 합니다.' && dateErrors.every((error) => error.below && error.inside && error.ariaInvalid === 'true'), JSON.stringify(dateErrors))
+                const formWithErrors = await surfaceRect(page, DIALOG)
+                record(id, 'D-45 form with several errors stays inside the viewport', inViewport(formWithErrors, viewport), fmt(formWithErrors))
+                await page.screenshot({ path: shotPath(`form-errors-${width}${height ? `x${height}` : ''}-${theme}`) })
+                await page.locator('#event-title').fill('QA 새 일정')
+                await page.locator('#event-end').fill(formStart)
+                await page.locator('#event-start-time').fill('15:00')
+                await page.locator('#event-end-time').fill('10:00')
+                await page.locator(DIALOG).getByRole('button', { name: '저장' }).click()
+                await page.waitForTimeout(250)
+                const timeErrors = await fieldErrors(page, DIALOG)
+                record(id, 'D-45 end time before start time: Korean message under the end time only', timeErrors.length === 1 && timeErrors[0].field === 'event-end-time' && timeErrors[0].text === '종료 시간은 시작 시간보다 늦어야 합니다.' && timeErrors[0].below && timeErrors[0].inside && timeErrors[0].ariaInvalid === 'true', JSON.stringify(timeErrors))
+                const formText = await page.locator(DIALOG).innerText()
+                record(id, 'D-45 no English zod message anywhere in the form', !ZOD_ENGLISH.test(formText), formText.replace(/\s+/g, ' ').slice(0, 200))
+                const prematurePosts = (await requestsOf(scope)).filter((entry) => entry.method === 'POST' && entry.path.endsWith('/events/create'))
+                record(id, 'D-45 invalid saves send no request', prematurePosts.length === 0, `posts=${prematurePosts.length}`)
+                await page.screenshot({ path: shotPath(`form-time-error-${width}${height ? `x${height}` : ''}-${theme}`) })
+                await page.locator('#event-start-time').fill('09:00')
+                await page.locator('#event-end-time').fill('10:00')
                 await page.locator(DIALOG).getByRole('button', { name: '저장' }).click()
                 const created = await waitForRequest(scope, (entry) => entry.method === 'POST' && entry.path.endsWith('/events/create'))
                 const body = created[0]?.body ?? {}
@@ -1210,6 +1263,26 @@ const CHECKS = {
                     await page.waitForTimeout(250)
                     const afterKeys = { popover: !!(await surfaceRect(page, `${POPOVER}[aria-label="일정 수정"]`)), alert: await page.locator(ALERT).count(), value: await page.locator('#edit-title').inputValue() }
                     record(id, 'keys in edit title do not drive the grid (D-10)', afterKeys.popover && afterKeys.alert === 0 && afterKeys.value === '치과 예', JSON.stringify(afterKeys))
+                    const EDIT = `${POPOVER}[aria-label="일정 수정"]`
+                    const originalEnd = await page.locator('#edit-end').inputValue()
+                    await page.locator('#edit-title').fill('')
+                    await page.locator('#edit-end').fill(addDays(originalEnd, -1))
+                    await page.locator(POPOVER).getByRole('button', { name: '저장' }).click()
+                    await page.waitForTimeout(300)
+                    const editErrors = await fieldErrors(page, EDIT)
+                    record(id, 'D-45 edit popover: Korean messages under the title and the end date', editErrors.length === 2 && editErrors.some((error) => error.field === 'edit-title' && error.text === '제목을 입력하세요.') && editErrors.some((error) => error.field === 'edit-end' && error.text === '종료일은 시작일과 같거나 이후여야 합니다.') && editErrors.every((error) => error.below && error.inside && error.ariaInvalid === 'true'), JSON.stringify(editErrors))
+                    const editText = await page.locator(EDIT).innerText()
+                    record(id, 'D-45 no English zod message in the edit popover', !ZOD_ENGLISH.test(editText), editText.replace(/\s+/g, ' ').slice(0, 160))
+                    const editWithErrors = await surfaceRect(page, EDIT)
+                    const editBody = await page.evaluate((target) => {
+                        const body = document.querySelector(target)?.firstElementChild
+                        return body ? { overflowY: getComputedStyle(body).overflowY, scroll: body.scrollHeight - body.clientHeight } : null
+                    }, EDIT)
+                    record(id, 'D-45 edit popover with errors stays inside the viewport (8px); body scrolls when taller', !!editWithErrors && inViewport(editWithErrors, viewport, 8) && (!!editBody && (editBody.scroll <= 0 || editBody.overflowY === 'auto')), `${fmt(editWithErrors)} body=${JSON.stringify(editBody)}`)
+                    const prematurePatches = (await requestsOf(scope)).filter((entry) => entry.method === 'PATCH')
+                    record(id, 'D-45 invalid edit sends no PATCH', prematurePatches.length === 0, `patches=${prematurePatches.length}`)
+                    await page.screenshot({ path: shotPath(`edit-errors-${width}-${theme}`) })
+                    await page.locator('#edit-end').fill(originalEnd)
                     await page.locator('#edit-title').fill('치과 예약 수정')
                     await page.locator(POPOVER).getByRole('button', { name: '저장' }).click()
                     const patched = await waitForRequest(scope, (entry) => entry.method === 'PATCH' && entry.body?.title === '치과 예약 수정')
@@ -1256,17 +1329,48 @@ const CHECKS = {
     aiNarrow: async () => {
         for (const [width, theme] of combos([[1024, 'dark'], [1280, 'light']])) {
             await withCalendar({ width, theme, label: 'ai' }, async ({ page, id }) => {
+                await mouseAway(page)
+                const before = await gridFacts(page)
                 await openAiPanel(page)
                 await mouseAway(page)
                 const facts = await gridFacts(page)
+                const colBefore = before.rows[0].rect.width / 7
                 const colWidth = facts.rows[0].rect.width / 7
+                const inSheet = await page.evaluate(() => !!document.querySelector('[data-slot=sheet-content] aside[aria-label="AI 어시스턴트"]'))
                 record(id, 'grid with AI panel open', null, `grid=${facts.grid.width.toFixed(0)} col=${colWidth.toFixed(1)} more=${facts.more.map((button) => button.text).join('|')}`)
+                if (width < AI_INLINE_MIN_WIDTH) record(id, 'D-42 below 1280: AI is a sheet and the grid keeps its column width', inSheet && near(colWidth, colBefore, 0.5) && near(facts.grid.width, before.grid.width, 0.5), `inSheet=${inSheet} col=${colBefore.toFixed(1)}->${colWidth.toFixed(1)} grid=${before.grid.width.toFixed(1)}->${facts.grid.width.toFixed(1)}`)
+                else record(id, 'D-42 at 1280: AI inline and the grid narrows by the 400px panel', !inSheet && near(before.grid.width - facts.grid.width, 400, 1.5), `inSheet=${inSheet} grid=${before.grid.width.toFixed(1)}->${facts.grid.width.toFixed(1)}`)
                 record(id, 'grid fills main with AI open', near(facts.grid.right, facts.main.right, 0.5) && near(facts.grid.left, facts.main.left, 0.5), `grid ${fmt(facts.grid)} main ${fmt(facts.main)}`)
                 await page.screenshot({ path: shotPath(`ai-open-${width}-${theme}`) })
             })
         }
     },
 }
+
+const ZOD_ENGLISH = /Too small|Too big|Invalid (input|string|date)|expected|String must|must be|Start date must|Start time must|Required/i
+
+const fieldErrors = (page, surface) =>
+    page.evaluate((target) => {
+        const content = document.querySelector(target)
+        if (!content) return []
+        const contentRect = content.getBoundingClientRect()
+        return [...content.querySelectorAll('[data-slot=field-error]')]
+            .filter((element) => element.textContent.trim())
+            .map((element) => {
+                const control = element.closest('[data-slot=field]')?.querySelector('input, textarea, select')
+                const controlRect = control?.getBoundingClientRect()
+                const rect = element.getBoundingClientRect()
+                return {
+                    text: element.textContent.trim(),
+                    field: control?.id ?? null,
+                    below: !!controlRect && rect.top >= controlRect.bottom - 0.5,
+                    ariaInvalid: control?.getAttribute('aria-invalid') ?? null,
+                    labelInvalid: control ? content.querySelector(`label[for="${control.id}"]`)?.getAttribute('data-invalid') ?? null : null,
+                    inside: rect.left >= contentRect.left - 0.5 && rect.right <= contentRect.right + 0.5,
+                    lines: Math.round(rect.height / parseFloat(getComputedStyle(element).lineHeight || '16')),
+                }
+            })
+    }, surface)
 
 const findEmptyDate = (page) =>
     page.evaluate(() => {
