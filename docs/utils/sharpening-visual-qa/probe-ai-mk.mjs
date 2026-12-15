@@ -1,0 +1,11 @@
+import { launch, openContext, gotoCalendar, openAiPanel } from './lib.mjs'
+const browser = await launch()
+const context = await openContext(browser, { width: 1280, theme: 'dark' })
+const page = await context.newPage()
+await gotoCalendar(page)
+await openAiPanel(page)
+await page.locator('aside button[aria-label="모델"]').focus()
+await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab')
+await page.waitForTimeout(300)
+console.log(await page.evaluate(() => { const e = document.activeElement; const s = getComputedStyle(e); return { label: e.getAttribute('aria-label'), shadow: s.boxShadow, outline: s.outlineStyle + s.outlineWidth, vis: e.matches(':focus-visible') } }))
+await browser.close()

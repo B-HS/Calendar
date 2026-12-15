@@ -1,0 +1,900 @@
+// Mock API for the Calendar visual QA harness. Run with: bun mock-api.ts   (port 3988, localhost only)
+// Response shapes follow entities/calendar/{api,types,validate}.ts, entities/ai/{api,types}.ts, shared/constant/{api,ai}.ts,
+// proxy.ts and shared/lib/auth-client.ts of the Calendar repository.
+
+const PORT = Number(process.env.MOCK_PORT ?? 3988);
+const ORIGIN = `http://localhost:${PORT}`;
+const ALLOWED_ORIGINS = ["http://localhost:3987"];
+const NOW = Date.now();
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const MAX_SCOPES = 400;
+const MAX_LOG = 5000;
+
+type EventStatus = "confirmed" | "tentative" | "cancelled";
+type EventRow = {
+  id: string;
+  uid: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  isAllDay: boolean;
+  groupId: string | null;
+  description?: string;
+  location?: string;
+  status?: EventStatus;
+  color?: string;
+  sequence: number;
+};
+type GroupRow = {
+  id: string;
+  name: string;
+  color: string;
+  sortOrder: number;
+  isVisible: boolean;
+};
+type Subscription = {
+  token: string;
+  icsToken: string;
+  name: string;
+  caldavUrl: string;
+  icsUrl: string;
+};
+type State = {
+  events: EventRow[];
+  groups: GroupRow[];
+  subscription: Subscription;
+  isSubscriptionCreated: boolean;
+  nextId: number;
+  seedToday: string;
+  touchedAt: number;
+};
+
+const iso = (offsetMs: number) => new Date(NOW - offsetMs).toISOString();
+
+const parseYmd = (value: string) => Date.parse(`${value}T00:00:00Z`);
+const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const addDays = (value: string, count: number) =>
+  ymd(parseYmd(value) + count * DAY);
+const monthStartOf = (value: string) => `${value.slice(0, 8)}01`;
+const addMonthsStart = (value: string, count: number) => {
+  const date = new Date(parseYmd(monthStartOf(value)));
+  date.setUTCMonth(date.getUTCMonth() + count, 1);
+  return ymd(date.getTime());
+};
+const daysInMonthOf = (value: string) => {
+  const next = addMonthsStart(value, 1);
+  return Math.round((parseYmd(next) - parseYmd(monthStartOf(value))) / DAY);
+};
+
+const EVENT_COLORS = [
+  "bg-red-500",
+  "bg-orange-500",
+  "bg-amber-500",
+  "bg-green-500",
+  "bg-emerald-500",
+  "bg-blue-500",
+  "bg-indigo-500",
+  "bg-purple-500",
+  "bg-pink-500",
+];
+const GROUP_NAMES = [
+  "업무",
+  "개인",
+  "가족",
+  "운동",
+  "공부",
+  "여행",
+  "프로젝트",
+  "취미",
+  "기타",
+];
+const LONG_GROUP_NAME =
+  "이 그룹 이름은 정확히 오십 자까지 채워서 사이드바 줄임표를 확인하는 긴 이름입니다 끝끝끝";
+const LONG_TITLE =
+  "아주 긴 제목의 일정입니다 월 그리드 막대 안에서 줄임표로 잘리는지 그리고 상세 팝오버에서 줄바꿈이 되는지 확인하기 위한 제목 끝";
+const LONG_DESCRIPTION = "긴 설명입니다. ".repeat(30).slice(0, 480);
+
+const GID = {
+  work: "grp-work",
+  personal: "grp-personal",
+  family: "grp-family",
+  sports: "grp-sports",
+  study: "grp-study",
+  trip: "grp-trip",
+  project: "grp-project",
+  hobby: "grp-hobby",
+  etc: "grp-etc",
+  hidden: "grp-hidden",
+  long: "grp-long-name",
+  fallback: "grp-fallback-color",
+};
+
+const createSeed = (): State => {
+  const today = ymd(NOW);
+  const monthStart = monthStartOf(today);
+  const dim = daysInMonthOf(today);
+  const todayDay = Number(today.slice(8, 10));
+  const day = (dayOfMonth: number) => addDays(monthStart, dayOfMonth - 1);
+
+  const groupIds = [
+    GID.work,
+    GID.personal,
+    GID.family,
+    GID.sports,
+    GID.study,
+    GID.trip,
+    GID.project,
+    GID.hobby,
+    GID.etc,
+  ];
+  const groups: GroupRow[] = groupIds.map((id, index) => ({
+    id,
+    name: GROUP_NAMES[index],
+    color: EVENT_COLORS[index],
+    sortOrder: index,
+    isVisible: true,
+  }));
+  groups.push(
+    {
+      id: GID.hidden,
+      name: "숨긴 그룹",
+      color: "bg-purple-500",
+      sortOrder: 9,
+      isVisible: false,
+    },
+    {
+      id: GID.long,
+      name: LONG_GROUP_NAME,
+      color: "bg-blue-500",
+      sortOrder: 10,
+      isVisible: true,
+    },
+    {
+      id: GID.fallback,
+      name: "팔레트 밖 색",
+      color: "bg-teal-500",
+      sortOrder: 11,
+      isVisible: true,
+    },
+  );
+
+  const events: EventRow[] = [];
+  let counter = 0;
+  const push = (
+    row: Omit<EventRow, "id" | "uid" | "sequence" | "startTime" | "endTime"> & {
+      startTime?: string;
+      endTime?: string;
+    },
+  ) => {
+    counter += 1;
+    const id = `evt-${String(counter).padStart(3, "0")}`;
+    events.push({
+      ...row,
+      id,
+      uid: id,
+      startTime: row.startTime ?? null,
+      endTime: row.endTime ?? null,
+      sequence: 0,
+    });
+  };
+  // all-day events are stored with an exclusive end date, like the real backend (the client subtracts one day)
+  const allDay = (
+    title: string,
+    start: string,
+    endInclusive: string,
+    groupId: string | null,
+    extra: Partial<EventRow> = {},
+  ) =>
+    push({
+      title,
+      startDate: start,
+      endDate: addDays(endInclusive, 1),
+      isAllDay: true,
+      groupId,
+      status: "confirmed",
+      ...extra,
+    });
+  const timed = (
+    title: string,
+    date: string,
+    startTime: string,
+    endTime: string,
+    groupId: string | null,
+    extra: Partial<EventRow> = {},
+  ) =>
+    push({
+      title,
+      startDate: date,
+      endDate: date,
+      startTime,
+      endTime,
+      isAllDay: false,
+      groupId,
+      status: "confirmed",
+      ...extra,
+    });
+
+  allDay("오늘 종일 일정: 시스템 점검일", today, today, null);
+  timed("팀 스탠드업", today, "10:00", "10:30", GID.work, {
+    location: "회의실 A",
+  });
+  timed("저녁 약속", today, "19:30", "21:00", GID.family, {
+    description: "가족 저녁 식사",
+  });
+
+  allDay("3일 워크숍", day(4), day(6), GID.project, {
+    location: "양평 연수원",
+    description: "프로젝트 킥오프 워크숍",
+  });
+  timed("치과 예약", day(2), "14:00", "15:00", GID.personal);
+  timed("러닝 모임", day(3), "07:00", "08:00", GID.sports, {
+    location: "한강공원",
+  });
+  allDay("독서 모임", day(7), day(7), GID.hobby);
+
+  const secondWeekSunday = addDays(
+    day(8),
+    (7 - new Date(parseYmd(day(8))).getUTCDay()) % 7,
+  );
+  allDay(
+    "주 넘김 출장",
+    addDays(secondWeekSunday, -2),
+    addDays(secondWeekSunday, 2),
+    GID.trip,
+    { location: "부산" },
+  );
+
+  const busy = todayDay <= 14 ? day(21) : day(9);
+  timed("busy 08:00 아침 운동", busy, "08:00", "09:00", GID.sports);
+  timed("busy 11:00 고객 미팅", busy, "11:00", "12:00", GID.work);
+  timed("busy 15:00 코드 리뷰", busy, "15:00", "16:00", GID.project);
+  allDay("busy 종일 행사 A", busy, busy, GID.etc);
+  allDay("busy 종일 행사 B", busy, busy, GID.study);
+  allDay("busy 종일 행사 C", busy, busy, GID.hobby);
+  allDay("busy 종일 행사 D", busy, busy, null);
+  allDay("busy 이틀짜리", busy, addDays(busy, 1), GID.trip);
+
+  allDay(
+    "월 넘김 연휴(이번 달 끝에서 다음 달 초)",
+    addDays(day(dim), -1),
+    addDays(addMonthsStart(today, 1), 1),
+    GID.family,
+  );
+  allDay(
+    "월 넘김 전월 행사",
+    addDays(monthStart, -3),
+    addDays(monthStart, 1),
+    GID.work,
+  );
+  timed(
+    "다음 달 칸의 일정",
+    addDays(addMonthsStart(today, 1), 2),
+    "09:30",
+    "10:30",
+    GID.project,
+  );
+  timed("전월 칸의 일정", addDays(monthStart, -2), "16:00", "17:00", GID.study);
+
+  timed(LONG_TITLE, day(12), "13:00", "14:30", GID.work, {
+    description: LONG_DESCRIPTION,
+    location: "서울특별시 강남구 테헤란로 아주 긴 주소 건물 이름 12층 대회의실",
+  });
+  allDay(LONG_TITLE, day(15), day(16), GID.personal, {
+    description: LONG_DESCRIPTION,
+  });
+  timed("설명이 긴 일정", day(18), "10:00", "11:00", GID.study, {
+    description: LONG_DESCRIPTION,
+    location: "온라인",
+  });
+  allDay("미정 일정", day(24), day(24), GID.etc, { status: "tentative" });
+  allDay("취소된 일정", day(25), day(25), GID.etc, { status: "cancelled" });
+  timed("긴 이름 그룹의 일정", day(22), "12:00", "13:00", GID.long);
+  timed("팔레트 밖 색 그룹의 일정", day(23), "12:00", "13:00", GID.fallback);
+  timed("숨긴 그룹 일정 A", day(12), "09:00", "10:00", GID.hidden);
+  allDay("숨긴 그룹 일정 B", day(13), day(14), GID.hidden);
+  timed("그룹 없는 일정", day(26), "18:00", "19:00", null);
+  timed("자정을 넘기는 일정", day(27), "22:00", "23:30", GID.personal);
+
+  for (const offset of [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]) {
+    const base = addMonthsStart(today, offset);
+    timed(
+      `${offset > 0 ? "+" : ""}${offset}개월 정기 점검`,
+      addDays(base, 9),
+      "11:00",
+      "12:00",
+      GID.work,
+    );
+    allDay(
+      `${offset > 0 ? "+" : ""}${offset}개월 가족 모임`,
+      addDays(base, 19),
+      addDays(base, 20),
+      GID.family,
+    );
+  }
+
+  return {
+    events,
+    groups,
+    subscription: {
+      token: "mock-caldav-token-0123456789abcdef",
+      icsToken: "mock-ics-token-fedcba9876543210",
+      name: "내 캘린더",
+      caldavUrl: `${ORIGIN}/caldav/mock-user/`,
+      icsUrl: `${ORIGIN}/api/calendar/ics/mock-ics-token-fedcba9876543210.ics`,
+    },
+    isSubscriptionCreated: false,
+    nextId: 1000,
+    seedToday: today,
+    touchedAt: Date.now(),
+  };
+};
+
+const AI_REPLY = `이번 달 일정을 정리했습니다.
+
+## 이번 주 요약
+
+| 날짜 | 일정 | 그룹 | 비고 |
+| --- | --- | --- | --- |
+| 오늘 | 팀 스탠드업 | 업무 | 10:00 |
+| 오늘 | 저녁 약속 | 가족 | 19:30 |
+| 이번 달 중순 | 아주 긴 셀 내용이 들어가서 표가 패널 폭을 넘어 가로로 스크롤되는지 확인하기 위한 열 | 업무 | 확인 필요 |
+
+\`\`\`text
+[오늘 날짜] 기준으로 계산했습니다.
+\`\`\`
+
+- 첫째 항목
+- 둘째 항목 **강조** 와 \`inline code\`
+
+> 컨텍스트에 없는 일정은 알려 드릴 수 없습니다.`;
+
+const AI_PROVIDERS = [
+  { provider: "anthropic", status: "active", displayName: "Anthropic" },
+  { provider: "codex", status: "active", displayName: "Codex (ChatGPT 계정)" },
+];
+const AI_MODELS: Record<string, { modelId: string; displayName: string }[]> = {
+  anthropic: [
+    { modelId: "mock-large", displayName: "Mock Large" },
+    { modelId: "mock-small", displayName: "Mock Small" },
+    {
+      modelId: "mock-long-name",
+      displayName:
+        "Mock Extended Context Model With A Very Long Display Name (preview)",
+    },
+  ],
+  codex: [
+    { modelId: "mock-code", displayName: "Mock Code" },
+    { modelId: "mock-code-mini", displayName: "Mock Code Mini" },
+  ],
+  ollama: [],
+};
+
+const scopes = new Map<string, State>();
+const getState = (scope: string) => {
+  let state = scopes.get(scope);
+  if (!state) {
+    state = createSeed();
+    scopes.set(scope, state);
+    if (scopes.size > MAX_SCOPES) {
+      const oldest = [...scopes.entries()].sort(
+        (a, b) => a[1].touchedAt - b[1].touchedAt,
+      )[0];
+      if (oldest) scopes.delete(oldest[0]);
+    }
+  }
+  state.touchedAt = Date.now();
+  return state;
+};
+
+type LogEntry = {
+  at: string;
+  scope: string;
+  method: string;
+  path: string;
+  search: string;
+  origin: string | null;
+  session: string | null;
+  body: unknown;
+  status?: number;
+};
+let requestLog: LogEntry[] = [];
+
+const readCookies = (request: Request) =>
+  Object.fromEntries(
+    (request.headers.get("cookie") ?? "")
+      .split(";")
+      .map((pair) => pair.trim())
+      .filter(Boolean)
+      .map((pair) => {
+        const index = pair.indexOf("=");
+        return index === -1
+          ? [pair, ""]
+          : [pair.slice(0, index), decodeURIComponent(pair.slice(index + 1))];
+      }),
+  ) as Record<string, string | undefined>;
+
+const corsHeaders = (request: Request): Record<string, string> => {
+  const origin = request.headers.get("origin");
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers":
+      request.headers.get("access-control-request-headers") ?? "Content-Type",
+    Vary: "Origin",
+  };
+};
+
+const sleep = (milliseconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+const ROUTE_NAMES: [RegExp, string][] = [
+  [/^\/api\/auth\/get-session$/, "session"],
+  [/^\/api\/calendar\/events\/range$/, "events"],
+  [/^\/api\/calendar\/events\//, "event-write"],
+  [/^\/api\/calendar\/groups$/, "groups"],
+  [/^\/api\/calendar\/groups\//, "group-write"],
+  [/^\/api\/calendar\/subscription$/, "subscription"],
+  [/^\/api\/calendar\/subscription\//, "subscription-write"],
+  [/^\/api\/ai\/providers$/, "ai-providers"],
+  [/^\/api\/ai\/[a-z]+\/models\/refresh$/, "ai-models-refresh"],
+  [/^\/api\/ai\/[a-z]+\/models$/, "ai-models"],
+  [/^\/api\/ai\/completions\/stream$/, "ai-stream"],
+];
+const routeNameOf = (path: string) =>
+  ROUTE_NAMES.find(([pattern]) => pattern.test(path))?.[1] ?? "other";
+const parseList = (value: string | undefined) =>
+  (value ?? "")
+    .split(/[,|]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const eventOut = (row: EventRow) => ({
+  id: row.id,
+  uid: row.uid,
+  title: row.title,
+  startDate: row.startDate,
+  endDate: row.endDate,
+  startTime: row.startTime,
+  endTime: row.endTime,
+  isAllDay: row.isAllDay,
+  groupId: row.groupId,
+  ...(row.description !== undefined ? { description: row.description } : {}),
+  ...(row.location !== undefined ? { location: row.location } : {}),
+  ...(row.status !== undefined ? { status: row.status } : {}),
+  ...(row.color !== undefined ? { color: row.color } : {}),
+  sequence: row.sequence,
+});
+
+const overlapsRange = (row: EventRow, rangeStart: string, rangeEnd: string) =>
+  row.isAllDay
+    ? row.startDate <= rangeEnd && row.endDate > rangeStart
+    : row.startDate <= rangeEnd && row.endDate >= rangeStart;
+
+const normalizeStatus = (value: unknown): EventStatus | undefined => {
+  if (typeof value !== "string") return undefined;
+  const lowered = value.toLowerCase();
+  return lowered === "confirmed" ||
+    lowered === "tentative" ||
+    lowered === "cancelled"
+    ? lowered
+    : undefined;
+};
+
+const server = Bun.serve({
+  port: PORT,
+  hostname: "localhost",
+  idleTimeout: 255,
+  fetch: async (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+    if (method === "OPTIONS")
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+
+    const cookies = readCookies(request);
+    const scope = cookies.mock_scope ?? "default";
+    const session = cookies.mock_session ?? null;
+    const failTargets = parseList(cookies.mock_fail);
+    const emptyTargets = parseList(cookies.mock_empty);
+    const delayTargets = parseList(cookies.mock_delay_on);
+    const delay = Number(cookies.mock_delay ?? 0);
+    const name = routeNameOf(path);
+
+    let body: unknown = null;
+    if (method !== "GET" && method !== "HEAD") {
+      const text = await request.text();
+      try {
+        body = text ? JSON.parse(text) : null;
+      } catch {
+        body = text.slice(0, 500);
+      }
+    }
+
+    const entry: LogEntry = {
+      at: new Date().toISOString(),
+      scope,
+      method,
+      path,
+      search: url.search,
+      origin: request.headers.get("origin"),
+      session,
+      body,
+    };
+    if (!path.startsWith("/__mock/")) {
+      requestLog.push(entry);
+      if (requestLog.length > MAX_LOG) requestLog = requestLog.slice(-MAX_LOG);
+    }
+
+    const respond = (
+      payload: unknown,
+      status = 200,
+      extra: Record<string, string> = {},
+    ) => {
+      entry.status = status;
+      return new Response(JSON.stringify(payload), {
+        status,
+        headers: {
+          "Content-Type": "application/json",
+          ...corsHeaders(request),
+          ...extra,
+        },
+      });
+    };
+    const ok = (data: unknown) => respond({ success: true, data });
+    const error = (status: number, code: string, message: string) =>
+      respond({ success: false, error: { code, message } }, status);
+    const noContent = () => {
+      entry.status = 204;
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    };
+
+    if (path === "/__mock/requests") {
+      if (method === "DELETE") {
+        requestLog = [];
+        return respond({ cleared: true });
+      }
+      const filtered = requestLog.filter(
+        (item) =>
+          (!url.searchParams.get("path") ||
+            item.path.includes(url.searchParams.get("path") ?? "")) &&
+          (!url.searchParams.get("method") ||
+            item.method === url.searchParams.get("method")?.toUpperCase()) &&
+          (!url.searchParams.get("scope") ||
+            item.scope === url.searchParams.get("scope")),
+      );
+      return respond({
+        total: filtered.length,
+        requests: filtered.slice(-Number(url.searchParams.get("limit") ?? 200)),
+      });
+    }
+    if (path === "/__mock/reset" && method === "POST") {
+      const target = url.searchParams.get("scope");
+      if (target) scopes.delete(target);
+      else scopes.clear();
+      return respond({ reset: target ?? "all" });
+    }
+    if (path === "/__mock/state") {
+      const state = getState(url.searchParams.get("scope") ?? scope);
+      return respond({
+        today: state.seedToday,
+        events: state.events.length,
+        groups: state.groups.map((group) => ({
+          id: group.id,
+          name: group.name,
+          color: group.color,
+          isVisible: group.isVisible,
+        })),
+      });
+    }
+    if (path === "/__mock/health")
+      return respond({
+        ok: true,
+        port: PORT,
+        scopes: scopes.size,
+        log: requestLog.length,
+        today: ymd(NOW),
+      });
+
+    if (
+      delay > 0 &&
+      (name === "session"
+        ? delayTargets.includes("session")
+        : delayTargets.length === 0 || delayTargets.includes(name))
+    )
+      await sleep(delay);
+    if (failTargets.includes(name) && name !== "ai-stream")
+      return error(500, "MOCK_FAIL", `mock failure: ${name}`);
+
+    if (path === "/api/auth/get-session") {
+      if (session !== "user") return respond(null);
+      return respond({
+        session: {
+          id: "mock-session",
+          userId: "mock-user",
+          token: "mock-token",
+          expiresAt: new Date(NOW + 30 * DAY).toISOString(),
+          createdAt: iso(DAY),
+          updatedAt: iso(HOUR),
+          ipAddress: "127.0.0.1",
+          userAgent: "mock",
+        },
+        user: {
+          id: "mock-user",
+          name: "변현석",
+          email: "hyunseok.dev@gmail.com",
+          emailVerified: true,
+          image: null,
+          createdAt: iso(400 * DAY),
+          updatedAt: iso(DAY),
+        },
+      });
+    }
+    if (path === "/api/auth/sign-out")
+      return respond({ success: true }, 200, {
+        "Set-Cookie": "mock_session=; Path=/; Max-Age=0",
+      });
+    if (path.startsWith("/api/auth/"))
+      return respond({ url: "", redirect: false });
+
+    if (path.startsWith("/api/")) {
+      if (session !== "user") return error(401, "UNAUTHORIZED", "Unauthorized");
+    }
+    const state = getState(scope);
+
+    if (path === "/api/calendar/events/range" && method === "GET") {
+      const startDate = url.searchParams.get("startDate") ?? "";
+      const endDate = url.searchParams.get("endDate") ?? "";
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(endDate)
+      )
+        return error(
+          400,
+          "VALIDATION_ERROR",
+          "startDate and endDate are required (YYYY-MM-DD)",
+        );
+      if (emptyTargets.includes("events")) return ok([]);
+      return ok(
+        state.events
+          .filter((row) => overlapsRange(row, startDate, endDate))
+          .map(eventOut),
+      );
+    }
+    if (path === "/api/calendar/events/create" && method === "POST") {
+      const input = (body ?? {}) as Partial<EventRow>;
+      if (!input.title || !input.startDate || !input.endDate)
+        return error(
+          400,
+          "VALIDATION_ERROR",
+          "title, startDate and endDate are required",
+        );
+      state.nextId += 1;
+      const id = `evt-new-${state.nextId}`;
+      const row: EventRow = {
+        id,
+        uid: id,
+        title: input.title,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        startTime: input.startTime ?? null,
+        endTime: input.endTime ?? null,
+        isAllDay: Boolean(input.isAllDay),
+        groupId: input.groupId ?? null,
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
+        ...(input.location !== undefined ? { location: input.location } : {}),
+        status: normalizeStatus(input.status) ?? "confirmed",
+        ...(input.color !== undefined ? { color: input.color } : {}),
+        sequence: 0,
+      };
+      state.events.push(row);
+      return ok(eventOut(row));
+    }
+    const detailMatch = path.match(
+      /^\/api\/calendar\/events\/detail\/([^/]+)$/,
+    );
+    if (detailMatch && method === "GET") {
+      const row = state.events.find((item) => item.uid === detailMatch[1]);
+      return row
+        ? ok(eventOut(row))
+        : error(404, "CALENDAR_EVENT_NOT_FOUND", "일정을 찾을 수 없습니다");
+    }
+    const eventMatch = path.match(/^\/api\/calendar\/events\/([^/]+)$/);
+    if (eventMatch) {
+      const row = state.events.find((item) => item.uid === eventMatch[1]);
+      if (!row)
+        return error(
+          404,
+          "CALENDAR_EVENT_NOT_FOUND",
+          "일정을 찾을 수 없습니다",
+        );
+      if (method === "DELETE") {
+        state.events = state.events.filter((item) => item !== row);
+        return noContent();
+      }
+      if (method === "PATCH") {
+        const input = (body ?? {}) as Record<string, unknown>;
+        const definedEntries = Object.entries(input).filter(
+          ([key, value]) =>
+            value !== undefined &&
+            [
+              "title",
+              "startDate",
+              "endDate",
+              "startTime",
+              "endTime",
+              "isAllDay",
+              "groupId",
+              "description",
+              "location",
+              "color",
+            ].includes(key),
+        );
+        Object.assign(row, Object.fromEntries(definedEntries));
+        const status = normalizeStatus(input.status);
+        if (status) row.status = status;
+        row.sequence += 1;
+        return ok(eventOut(row));
+      }
+    }
+
+    if (path === "/api/calendar/groups" && method === "GET") {
+      if (emptyTargets.includes("groups")) return ok([]);
+      return ok([...state.groups].sort((a, b) => a.sortOrder - b.sortOrder));
+    }
+    if (path === "/api/calendar/groups" && method === "POST") {
+      const input = (body ?? {}) as { name?: string; color?: string };
+      if (!input.name || !input.color)
+        return error(400, "VALIDATION_ERROR", "name and color are required");
+      state.nextId += 1;
+      const row: GroupRow = {
+        id: `grp-new-${state.nextId}`,
+        name: input.name,
+        color: input.color,
+        sortOrder: state.groups.length,
+        isVisible: true,
+      };
+      state.groups.push(row);
+      return ok(row);
+    }
+    const groupMatch = path.match(/^\/api\/calendar\/groups\/([^/]+)$/);
+    if (groupMatch) {
+      const row = state.groups.find((item) => item.id === groupMatch[1]);
+      if (!row)
+        return error(
+          404,
+          "CALENDAR_GROUP_NOT_FOUND",
+          "그룹을 찾을 수 없습니다",
+        );
+      if (method === "DELETE") {
+        state.groups = state.groups.filter((item) => item !== row);
+        for (const event of state.events)
+          if (event.groupId === row.id) event.groupId = null;
+        return noContent();
+      }
+      if (method === "PATCH") {
+        const input = (body ?? {}) as Partial<GroupRow>;
+        if (input.name !== undefined) row.name = input.name;
+        if (input.color !== undefined) row.color = input.color;
+        if (input.sortOrder !== undefined) row.sortOrder = input.sortOrder;
+        if (input.isVisible !== undefined) row.isVisible = input.isVisible;
+        return ok(row);
+      }
+    }
+
+    if (path === "/api/calendar/subscription" && method === "GET") {
+      if (emptyTargets.includes("subscription") && !state.isSubscriptionCreated)
+        return error(
+          404,
+          "CALENDAR_SUBSCRIPTION_NOT_FOUND",
+          "구독 정보를 찾을 수 없습니다",
+        );
+      return ok(state.subscription);
+    }
+    if (path === "/api/calendar/subscription" && method === "POST") {
+      const input = (body ?? {}) as { name?: string };
+      if (input.name) state.subscription.name = input.name;
+      state.isSubscriptionCreated = true;
+      return ok(state.subscription);
+    }
+    if (path === "/api/calendar/subscription/regenerate" && method === "POST") {
+      state.nextId += 1;
+      state.subscription.token = `mock-caldav-token-regen-${state.nextId}`;
+      return ok({ token: state.subscription.token });
+    }
+    if (
+      path === "/api/calendar/subscription/regenerate-ics" &&
+      method === "POST"
+    ) {
+      state.nextId += 1;
+      state.subscription.icsToken = `mock-ics-token-regen-${state.nextId}`;
+      state.subscription.icsUrl = `${ORIGIN}/api/calendar/ics/${state.subscription.icsToken}.ics`;
+      return ok({ icsToken: state.subscription.icsToken });
+    }
+
+    if (path === "/api/ai/providers" && method === "GET") {
+      if (emptyTargets.includes("ai-providers")) return ok([]);
+      const forcedStatus = cookies.mock_ai_status;
+      return ok(
+        AI_PROVIDERS.map((item) => ({
+          ...item,
+          ...(forcedStatus === "reauth_required" || forcedStatus === "disabled"
+            ? { status: forcedStatus }
+            : {}),
+        })),
+      );
+    }
+    const modelsMatch = path.match(/^\/api\/ai\/([a-z]+)\/models(\/refresh)?$/);
+    if (modelsMatch) {
+      if (modelsMatch[2]) return ok({ refreshed: true });
+      if (emptyTargets.includes("ai-models")) return ok([]);
+      return ok(AI_MODELS[modelsMatch[1]] ?? []);
+    }
+    if (path === "/api/ai/completions/stream" && method === "POST") {
+      if (failTargets.includes("ai-stream"))
+        return error(500, "AI_COMPLETION_FAILED", "mock failure: ai-stream");
+      const input = (body ?? {}) as {
+        provider?: string;
+        modelId?: string;
+        messages?: unknown[];
+      };
+      if (!input.provider || !input.modelId || !Array.isArray(input.messages))
+        return error(
+          400,
+          "VALIDATION_ERROR",
+          "provider, modelId and messages are required",
+        );
+      const isMidFail = failTargets.includes("ai-stream-mid");
+      const encoder = new TextEncoder();
+      const chunks = AI_REPLY.match(/[\s\S]{1,24}/g) ?? [];
+      const chunkDelay = Number(cookies.mock_stream_delay ?? 12);
+      const stream = new ReadableStream({
+        start: async (controller) => {
+          for (const [index, chunk] of chunks.entries()) {
+            controller.enqueue(
+              encoder.encode(
+                `event: delta\ndata: ${JSON.stringify({ text: chunk })}\n\n`,
+              ),
+            );
+            await sleep(chunkDelay);
+            if (isMidFail && index === Math.floor(chunks.length / 2)) {
+              controller.enqueue(
+                encoder.encode(
+                  `event: error\ndata: ${JSON.stringify({ code: "AI_COMPLETION_FAILED", message: "모의 스트림 오류: 응답 도중 실패했습니다" })}\n\n`,
+                ),
+              );
+              controller.close();
+              return;
+            }
+          }
+          controller.enqueue(
+            encoder.encode(`event: done\ndata: ${JSON.stringify({})}\n\n`),
+          );
+          controller.close();
+        },
+      });
+      entry.status = 200;
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+          ...corsHeaders(request),
+        },
+      });
+    }
+
+    return error(404, "NOT_FOUND", `mock route missing: ${method} ${path}`);
+  },
+});
+
+console.log(
+  `mock api on ${ORIGIN} (pid ${process.pid}, started ${new Date(NOW).toISOString()}, server ${server.url})`,
+);

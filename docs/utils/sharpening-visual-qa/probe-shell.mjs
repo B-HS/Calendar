@@ -1,0 +1,21 @@
+import { launch, openContext, gotoCalendar, SELECTORS, SHOTS } from './lib.mjs'
+const browser = await launch()
+for (const theme of ['dark', 'light']) {
+    const ctx = await openContext(browser, { width: 1280, theme, deviceScaleFactor: 2 })
+    const page = await ctx.newPage()
+    await gotoCalendar(page)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `${SHOTS}shell-zoom-focus-header-${theme}.png`, clip: { x: 1100, y: 0, width: 180, height: 50 } })
+    for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.waitForTimeout(300)
+    const label = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
+    console.log(theme, label)
+    await page.screenshot({ path: `${SHOTS}shell-zoom-focus-sidebar-${theme}.png`, clip: { x: 0, y: 290, width: 256, height: 110 } })
+    await ctx.close()
+}
+await browser.close()

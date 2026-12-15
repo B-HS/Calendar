@@ -67,13 +67,13 @@
 - [x] e. 화면 묶음 병렬 구현 — A 셸 · 헤더 · 로딩/오류(opus), B 사이드바 · 그룹 · 내보내기(sonnet), C1 월 그리드 · 일정 막대 · 일정 메뉴(opus), C2 일정 오버레이(opus), D AI 패널(sonnet), E 홈 · 소개 · 로그인(sonnet). 통합(opus): 계약 K-* 11개 일치, tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 월 그리드 불변 목록(상수 · `top-7` · `28` · 열 수식 · `data-week-row` · dnd 핸들러)은 diff 로 그대로임을 확인
 - [x] f. 정리(D-29): 옛 `shared/ui` 10개 · 전환용 CSS 2줄 · 의존성 4개(`shadcn` · `tw-animate-css` · `vaul` · `framer-motion`) · `components.json` · `public/fonts` woff2 3개 · `shared/constant/motion.ts` 삭제. tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과
 - [x] g. 리뷰(Sharpening 규칙 2 · 기능 회귀 2) → 반박 검증 → 반영: 지적 16건 중 확정 14건(major 4, minor 10) 전부 반영, 반박 2건. tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 결정 D-35 ~ D-41
-- [ ] h. 화면 확인(폭 380 ~ 1920px, 라이트 · 다크)
-- [ ] i. 결과 기록(`docs/history` · `docs/quality-assurance`)
+- [x] h. 화면 확인: 모의 API + 개발 서버 + 헤드리스 Chromium, 폭 380 · 768 · 1024 · 1280 · 1920px x 라이트 · 다크. 검사 2,883건과 대표 장면 14개 FAIL 0(첫 실행 FAIL 83). 수정 커밋 `0274937`. tsc 0 · test 109 pass · eslint 경고 3건(기존) · build 통과
+- [x] i. 결과 기록: [history/2026-12-15-sharpening-redesign.md](./history/2026-12-15-sharpening-redesign.md), [quality-assurance/2026-12-15-sharpening-redesign.md](./quality-assurance/2026-12-15-sharpening-redesign.md)(남은 문제 R-1 ~ R-9, 테스트 부채), 측정 도구 [utils/sharpening-visual-qa/](./utils/sharpening-visual-qa/README.md)
 - [ ] j. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인(사용자 지시 4번)
 
 ### 작업 7 진행 로그
 
 - 2026-12-14: 브랜치 생성, 설치(`2400df6`), 조사 워크플로(에이전트 4개).
 - 2026-12-15: 결정 정리(`b579eeb`), 기반(`0c40353`). 화면 묶음 워크플로 도중 사용량 한도로 B · D · E 만 끝나고 A 는 일부, C1 · C2 는 시작 전에 멈췄다. 사용자 지시(지금까지 한 것은 작업 브랜치에 커밋만, 시작은 19시부터)에 따라 중간 상태를 커밋했다. 이 커밋은 tsc 오류 0 · `bun test` 109 pass 이지만 셸(`calendar-widget.tsx`)이 옛 배치라 `/calendar` 화면이 어긋난다(사이드바 폭 · 선을 셸이 넘기는 계약 K-A1 이 아직 반쪽). 빌드와 화면은 확인하지 않았다.
-- 재개 방법: 같은 세션이면 화면 묶음 워크플로(run `wf_0b3069f7-f7f`)를 이어서 실행한다(끝난 B · D · E 는 캐시, A · C1 · C2 와 통합만 다시 돈다). 새 세션이면 A · C1 · C2 와 통합을 새 워크플로로 띄운다. 끝난 묶음의 보고는 `docs/memory/sharpening-redesign/bundle-results-b-d-e.json`, 기반 메모는 `foundation-notes.md` 에 있다.
 - 2026-12-15 저녁: 사용자 지시("지금 재개")로 화면 묶음 워크플로를 이어서 실행. A · C1 · C2 와 통합 완료, 커밋.
+- 2026-12-15 밤: 정리(`6747406`) → 리뷰 반영(`43357f2`) → 화면 확인과 수정(`0274937`) → 결과 기록. 남은 것은 병합(j)과 QA 문서 4절의 결정 항목이다.
