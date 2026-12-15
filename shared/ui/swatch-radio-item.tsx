@@ -16,7 +16,7 @@ export const SwatchRadioItem: FC<SwatchRadioItemProps> = ({ value, colorClass, l
         value={value}
         aria-label={label}
         className={cn(
-            'size-6 border-transparent data-[state=checked]:border-transparent data-[state=checked]:ring-1 data-[state=checked]:ring-foreground data-[state=checked]:ring-offset-2 data-[state=checked]:ring-offset-popover [&>[data-slot=radio-group-indicator]]:hidden',
+            'size-6 border-transparent bg-clip-content p-px data-[state=checked]:border-transparent data-[state=checked]:ring-1 data-[state=checked]:ring-foreground data-[state=checked]:ring-offset-2 data-[state=checked]:ring-offset-popover [&>[data-slot=radio-group-indicator]]:hidden',
             colorClass,
             className,
         )}

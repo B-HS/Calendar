@@ -36,7 +36,7 @@ export const CalendarDayDrawer: FC<CalendarDayDrawerProps> = ({ open, onOpenChan
                                 title={event.title}
                                 leading={<GroupSwatch colorClass={group?.color} />}
                                 trailing={group && <span className='text-2xs text-muted-foreground'>{group.name}</span>}
-                                className='hover:bg-card'
+                                className='hover:bg-card [&_p]:whitespace-normal [&_p]:wrap-anywhere'
                             />
                         )
                     })}

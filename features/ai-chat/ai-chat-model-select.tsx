@@ -33,7 +33,7 @@ export const AiChatModelSelect: FC<AiChatModelSelectProps> = ({ models, selected
                     <HugeiconsIcon icon={ArrowDown01Icon} className='size-3 text-muted-foreground' />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align='start' className='w-56'>
+            <DropdownMenuContent align='start' className='max-h-(--radix-dropdown-menu-content-available-height) w-56 overflow-y-auto'>
                 <DropdownMenuRadioGroup value={selectedModelId} onValueChange={onSelect}>
                     {models.map((model) => (
                         <DropdownMenuRadioItem key={model.modelId} value={model.modelId}>

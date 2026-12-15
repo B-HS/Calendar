@@ -104,7 +104,6 @@ const CalendarEventFormInner: FC<CalendarEventFormInnerProps> = ({ onOpenChange,
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder={locale.newEvent}
-                            autoFocus
                             aria-invalid={Boolean(errors.title)}
                         />
                         <FieldError>{errors.title}</FieldError>

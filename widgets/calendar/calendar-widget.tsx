@@ -125,7 +125,7 @@ export const CalendarWidget: FC<CalendarWidgetProps> = ({ today, initialEvents, 
                         />
                     )}
                 </CalendarSidebar>
-                <main className='flex min-w-0 flex-1 flex-col bg-card'>
+                <main className='relative flex min-w-0 flex-1 flex-col bg-card after:pointer-events-none after:absolute after:inset-0 after:z-40 after:hidden after:border after:border-ring has-[>[role=grid]:focus-visible]:after:block'>
                     <CalendarGrid />
                 </main>
                 {hasAi && isAiOpen && isAiInline && <AiChatWidget today={today} layout='inline' onClose={() => setIsAiOpen(false)} />}

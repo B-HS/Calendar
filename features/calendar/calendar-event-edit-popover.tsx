@@ -82,6 +82,7 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
                 side='bottom'
                 align='start'
                 sideOffset={POINTER_POPOVER_OFFSET_PX}
+                aria-label={locale.editEvent}
                 className='flex max-h-(--radix-popover-content-available-height) w-72 flex-col p-0'
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 onEscapeKeyDown={() => selectEvent(null)}>
@@ -146,7 +147,7 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
                         <ColorPicker value={color} onChange={setColor} label={locale.colorPicker} />
                     </Field>
                 </div>
-                <div className='flex shrink-0 justify-end gap-2 border-t border-border bg-muted/35 p-3'>
+                <div className='flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-muted/35 p-3 sm:flex-row sm:items-center sm:justify-end'>
                     <Button variant='ghost' size='sm' onClick={onClose}>
                         {locale.cancel}
                     </Button>

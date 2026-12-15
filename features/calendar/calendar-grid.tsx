@@ -90,6 +90,8 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
         if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return
         if ((e.key === 'Delete' || e.key === 'Backspace') && selectedEventId) {
             e.preventDefault()
+            focusGrid()
+            setDetailEvent(null)
             setDeletingEventId(selectedEventId)
             setDeleteDialogOpen(true)
         }
@@ -273,7 +275,7 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ className }) => {
                 ref={gridRef}
                 role='grid'
                 aria-label={locale.calendarGrid}
-                className={cn('flex min-h-0 flex-1 flex-col overflow-auto focus-visible:-outline-offset-1', className)}
+                className={cn('flex min-h-0 flex-1 flex-col overflow-auto outline-none', className)}
                 tabIndex={0}
                 onKeyDown={handleKeyDown}>
                 <div role='row' className='sticky top-0 z-30 grid h-8 shrink-0 grid-cols-7 border-b border-border bg-card md:h-sub-bar'>

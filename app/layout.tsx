@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import type { FC, PropsWithChildren } from 'react'
 import { Toaster } from '@sharpening/shadcn/components/toast'
 import { TooltipProvider } from '@sharpening/shadcn/components/tooltip'
 import { ThemeProvider } from '@/shared/ui/theme-provider'
@@ -40,19 +41,15 @@ export const metadata: Metadata = {
     },
 }
 
-export default function RootLayout({
-    children,
-}: Readonly<{
-    children: React.ReactNode
-}>) {
-    return (
-        <html lang='ko' data-scroll-behavior='smooth' data-palette='neutral' data-radius='micro' suppressHydrationWarning>
-            <body className='tabular-nums'>
-                <ThemeProvider>
-                    <TooltipProvider delayDuration={TOOLTIP_DELAY_MS}>{children}</TooltipProvider>
-                    <Toaster />
-                </ThemeProvider>
-            </body>
-        </html>
-    )
-}
+const RootLayout: FC<PropsWithChildren> = ({ children }) => (
+    <html lang='ko' data-scroll-behavior='smooth' data-palette='neutral' data-radius='micro' suppressHydrationWarning>
+        <body className='tabular-nums'>
+            <ThemeProvider>
+                <TooltipProvider delayDuration={TOOLTIP_DELAY_MS}>{children}</TooltipProvider>
+                <Toaster />
+            </ThemeProvider>
+        </body>
+    </html>
+)
+
+export default RootLayout

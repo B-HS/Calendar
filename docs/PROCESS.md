@@ -66,7 +66,7 @@
 - [x] d. 기반: `globals.css` · 루트 레이아웃 · 테마 프로바이더 · 글꼴 · Toaster · TooltipProvider · 공용 보조 파일(`popover-anchor` · `group-swatch` · `swatch-radio-item`) · 문구 키 8개. tsc 0 · test 109 pass · eslint 0 · build 통과
 - [x] e. 화면 묶음 병렬 구현 — A 셸 · 헤더 · 로딩/오류(opus), B 사이드바 · 그룹 · 내보내기(sonnet), C1 월 그리드 · 일정 막대 · 일정 메뉴(opus), C2 일정 오버레이(opus), D AI 패널(sonnet), E 홈 · 소개 · 로그인(sonnet). 통합(opus): 계약 K-* 11개 일치, tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 월 그리드 불변 목록(상수 · `top-7` · `28` · 열 수식 · `data-week-row` · dnd 핸들러)은 diff 로 그대로임을 확인
 - [x] f. 정리(D-29): 옛 `shared/ui` 10개 · 전환용 CSS 2줄 · 의존성 4개(`shadcn` · `tw-animate-css` · `vaul` · `framer-motion`) · `components.json` · `public/fonts` woff2 3개 · `shared/constant/motion.ts` 삭제. tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과
-- [ ] g. 리뷰(Sharpening 규칙 · 기능 회귀) 반영
+- [x] g. 리뷰(Sharpening 규칙 2 · 기능 회귀 2) → 반박 검증 → 반영: 지적 16건 중 확정 14건(major 4, minor 10) 전부 반영, 반박 2건. tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 결정 D-35 ~ D-41
 - [ ] h. 화면 확인(폭 380 ~ 1920px, 라이트 · 다크)
 - [ ] i. 결과 기록(`docs/history` · `docs/quality-assurance`)
 - [ ] j. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인(사용자 지시 4번)

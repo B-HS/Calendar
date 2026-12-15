@@ -79,7 +79,7 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
             onContextMenu={() => onContextMenu(event)}
             onDoubleClick={(e) => onDoubleClick(e, event)}>
             <span aria-hidden='true' className={cn('pointer-events-none absolute inset-0 -z-10', EVENT_TINT_OPACITY_CLASS, colorClass)} />
-            {isStart && <span aria-hidden='true' className={cn('pointer-events-none absolute inset-y-0 inset-s-0 w-1', colorClass)} />}
+            {isStart && <span aria-hidden='true' className={cn('pointer-events-none absolute inset-y-0 inset-s-0 -z-10 w-1', colorClass)} />}
             {isStart && (
                 <ResizeHandle
                     eventId={event.id}
@@ -156,6 +156,7 @@ const ResizeHandle: FC<ResizeHandleProps> = ({ eventId, weekIndex, startCol, spa
             )}
             {...listeners}
             {...attributes}
+            tabIndex={-1}
             aria-label={label}
             onClick={(e) => e.stopPropagation()}
             onPointerEnter={() => onHoverChange(true)}

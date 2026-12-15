@@ -153,7 +153,7 @@ export const CaldavProfileDialog: FC<CaldavProfileDialogProps> = ({ open, onOpen
                 <DialogHeader>
                     <DialogTitle>{locale.saveCaldavProfile}</DialogTitle>
                 </DialogHeader>
-                <div className='grid gap-4 p-4'>
+                <div className='grid min-h-0 gap-4 overflow-y-auto p-4'>
                     <Field>
                         <Label htmlFor='caldav-name'>{locale.calendarName}</Label>
                         <Input id='caldav-name' value={name} onChange={(e) => setName(e.target.value)} placeholder={CALDAV_DEFAULT_NAME} />

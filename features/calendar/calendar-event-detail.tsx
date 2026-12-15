@@ -41,14 +41,16 @@ export const CalendarEventDetail: FC<CalendarEventDetailProps> = ({ event, ancho
                 side='bottom'
                 align='start'
                 sideOffset={POINTER_POPOVER_OFFSET_PX}
-                className='w-64 p-0'
+                aria-label={event.title}
+                className='flex max-h-(--radix-popover-content-available-height) w-64 flex-col p-0'
+                onOpenAutoFocus={(e) => e.preventDefault()}
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 onEscapeKeyDown={() => selectEvent(null)}>
-                <div className='flex items-start gap-2 border-b border-border p-3'>
+                <div className='flex shrink-0 items-start gap-2 border-b border-border p-3'>
                     <GroupSwatch colorClass={event.color ?? group?.color} className='mt-1' />
                     <p className='min-w-0 text-sm font-semibold wrap-anywhere'>{event.title}</p>
                 </div>
-                <div className='flex flex-col gap-1 p-3 text-xs text-muted-foreground'>
+                <div className='flex min-h-0 flex-col gap-1 overflow-y-auto p-3 text-xs text-muted-foreground'>
                     <p>{dateDisplay}</p>
                     {timeDisplay && <p>{timeDisplay}</p>}
                     {group && <p>{group.name}</p>}
