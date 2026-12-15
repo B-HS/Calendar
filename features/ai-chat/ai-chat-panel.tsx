@@ -1,11 +1,14 @@
 'use client'
 
-import { Cancel01Icon, Refresh01Icon } from '@hugeicons/core-free-icons'
+import { AiChat02Icon, Cancel01Icon, Refresh01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Empty } from '@sharpening/shadcn/components/empty'
+import { Spinner } from '@sharpening/shadcn/components/spinner'
 import { type FC, type PointerEvent, useEffect, useRef } from 'react'
 import type { AiChatMessage as AiChatMessageType, AiModel, AiProvider } from '@/entities/ai/types'
 import { AI_LABEL } from '@/shared/constant/ai'
-import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/lib/utils'
 import { AiChatInput } from './ai-chat-input'
 import { AiChatMessage } from './ai-chat-message'
 import { AiChatModelSelect } from './ai-chat-model-select'
@@ -28,6 +31,7 @@ type AiChatPanelProps = {
     onSend: (text: string) => void
     onCancel: () => void
     onClose: () => void
+    layout?: 'inline' | 'sheet'
 }
 
 export const AiChatPanel: FC<AiChatPanelProps> = ({
@@ -47,9 +51,15 @@ export const AiChatPanel: FC<AiChatPanelProps> = ({
     onSend,
     onCancel,
     onClose,
+    layout = 'inline',
 }) => {
     const draggingRef = useRef(false)
     const scrollRef = useRef<HTMLDivElement>(null)
+
+    const isInline = layout === 'inline'
+    const hasProviderSelect = providers.length > 1
+    const hasModels = models.length > 0
+    const hasModelBar = hasProviderSelect || hasModels || canRefreshModels
 
     const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
         draggingRef.current = true
@@ -72,43 +82,69 @@ export const AiChatPanel: FC<AiChatPanelProps> = ({
     }, [messages])
 
     return (
-        <aside className='relative flex h-full shrink-0 flex-col border-l bg-background' style={{ width }} aria-label={AI_LABEL.title}>
-            <div
-                role='separator'
-                aria-label={AI_LABEL.resize}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                className='absolute top-0 left-0 h-full w-1 -translate-x-1/2 cursor-col-resize hover:bg-primary/40'
-            />
-            <div className='flex items-center justify-between gap-2 border-b px-3 py-2'>
-                <span className='text-sm font-semibold'>{AI_LABEL.title}</span>
-                <div className='flex items-center gap-1'>
-                    {providers.length > 1 && <AiChatProviderSelect providers={providers} selected={selectedProvider} onSelect={onSelectProvider} />}
-                    {models.length > 0 && <AiChatModelSelect models={models} selectedModelId={selectedModelId} onSelect={onSelectModel} />}
-                    {canRefreshModels &&
-                        (models.length === 0 ? (
-                            <Button variant='outline' size='xs' onClick={onRefreshModels} disabled={isRefreshingModels}>
-                                {AI_LABEL.refreshModels}
-                            </Button>
-                        ) : (
-                            <Button
-                                variant='ghost'
-                                size='icon-sm'
-                                onClick={onRefreshModels}
-                                disabled={isRefreshingModels}
-                                aria-label={AI_LABEL.refreshModels}>
-                                <HugeiconsIcon icon={Refresh01Icon} size={16} className={isRefreshingModels ? 'animate-spin' : ''} />
-                            </Button>
-                        ))}
-                    <Button variant='ghost' size='icon-sm' onClick={onClose} aria-label={AI_LABEL.close}>
-                        <HugeiconsIcon icon={Cancel01Icon} size={16} />
-                    </Button>
+        <aside
+            aria-label={AI_LABEL.title}
+            className={cn('relative flex h-full min-h-0 flex-col bg-background', isInline ? 'shrink-0' : 'w-full')}
+            style={isInline ? { width } : undefined}>
+            {isInline && (
+                <div
+                    role='separator'
+                    aria-label={AI_LABEL.resize}
+                    aria-orientation='vertical'
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    className='absolute inset-y-0 inset-s-0 z-10 w-px cursor-col-resize touch-none bg-border outline-none transition-colors after:absolute after:inset-y-0 after:-inset-x-1.5 hover:bg-ring'
+                />
+            )}
+            <div className='flex h-sub-bar shrink-0 items-stretch justify-between border-b border-border'>
+                <div className='flex min-w-0 items-center gap-2 ps-3'>
+                    <HugeiconsIcon icon={AiChat02Icon} className='size-4 shrink-0' />
+                    <h2 className='truncate text-xs leading-normal font-semibold'>{AI_LABEL.title}</h2>
                 </div>
+                <Button variant='ghost' size='bar-icon' aria-label={AI_LABEL.close} className='border-s border-border' onClick={onClose}>
+                    <HugeiconsIcon icon={Cancel01Icon} />
+                </Button>
             </div>
-            <div ref={scrollRef} className='flex-1 space-y-2 overflow-y-auto p-3'>
+            {hasModelBar && (
+                <div className='flex h-9 shrink-0 items-stretch border-b border-border'>
+                    {hasProviderSelect && (
+                        <AiChatProviderSelect
+                            providers={providers}
+                            selected={selectedProvider}
+                            onSelect={onSelectProvider}
+                            className='shrink-0 border-e border-border'
+                        />
+                    )}
+                    {hasModels && (
+                        <AiChatModelSelect models={models} selectedModelId={selectedModelId} onSelect={onSelectModel} className='min-w-0 flex-1' />
+                    )}
+                    {canRefreshModels && hasModels && (
+                        <Button
+                            variant='ghost'
+                            size='bar-icon'
+                            aria-label={AI_LABEL.refreshModels}
+                            disabled={isRefreshingModels}
+                            className='w-9 border-s border-border'
+                            onClick={onRefreshModels}>
+                            {isRefreshingModels ? <Spinner className='size-3.5' aria-hidden='true' /> : <HugeiconsIcon icon={Refresh01Icon} />}
+                        </Button>
+                    )}
+                    {canRefreshModels && !hasModels && (
+                        <Button
+                            variant='ghost'
+                            size='bar-sm'
+                            disabled={isRefreshingModels}
+                            className='flex-1 justify-start'
+                            onClick={onRefreshModels}>
+                            {AI_LABEL.refreshModels}
+                        </Button>
+                    )}
+                </div>
+            )}
+            <div ref={scrollRef} className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3'>
                 {messages.length === 0 ? (
-                    <p className='mt-8 text-center text-sm text-muted-foreground'>{AI_LABEL.empty}</p>
+                    <Empty icon={<HugeiconsIcon icon={AiChat02Icon} className='size-6' />} title={AI_LABEL.empty} className='flex-1 bg-background' />
                 ) : (
                     messages.map((message, index) => <AiChatMessage key={index} message={message} />)
                 )}

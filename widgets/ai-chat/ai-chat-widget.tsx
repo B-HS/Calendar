@@ -22,9 +22,10 @@ import { DATE_FORMAT } from '@/shared/constant/date'
 type AiChatWidgetProps = {
     today: string
     onClose: () => void
+    layout?: 'inline' | 'sheet'
 }
 
-export const AiChatWidget: FC<AiChatWidgetProps> = ({ today, onClose }) => {
+export const AiChatWidget: FC<AiChatWidgetProps> = ({ today, onClose, layout = 'inline' }) => {
     const [messages, setMessages] = useState<AiChatMessage[]>([])
     const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
     const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
@@ -97,6 +98,7 @@ export const AiChatWidget: FC<AiChatWidgetProps> = ({ today, onClose }) => {
             onSend={handleSend}
             onCancel={chat.cancel}
             onClose={onClose}
+            layout={layout}
         />
     )
 }

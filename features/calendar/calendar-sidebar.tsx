@@ -1,73 +1,32 @@
 'use client'
 
-import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
-import { ScrollArea } from '@/shared/ui/scroll-area'
-import { Separator } from '@/shared/ui/separator'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { ColorPicker } from '@/shared/ui/color-picker'
-import { ArrowLeft01Icon, ArrowRight01Icon, Tick02Icon, Add01Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import dayjs from 'dayjs'
-import { type FC, type MouseEvent, useEffect, useRef, useState } from 'react'
-import { getMonthDays, isSameMonth, isToday } from '@/shared/lib/calendar-utils'
-import { useCalendar } from '@/shared/hooks/use-calendar'
-import { EVENT_COLORS, type EventColor } from '@/shared/constant/color'
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@sharpening/shadcn/components/alert-dialog'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
+import { Input } from '@sharpening/shadcn/components/input'
+import { type FC, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import type { CalendarGroup } from '@/entities/calendar/types'
+import { CalendarGroupRow } from '@/features/calendar/calendar-group-row'
+import { CalendarMiniMonth } from '@/features/calendar/calendar-mini-month'
+import { EVENT_COLORS } from '@/shared/constant/color'
+import { useCalendar } from '@/shared/hooks/use-calendar'
+import { cn } from '@/shared/lib/utils'
+import { ColorPicker } from '@/shared/ui/color-picker'
 
 type CalendarSidebarProps = {
     className?: string
-    children?: React.ReactNode
-}
-
-const CalendarMini: FC = () => {
-    const { currentDate, goToPrevMonth, goToNextMonth, locale } = useCalendar()
-    const d = dayjs(currentDate)
-    const weeks = getMonthDays(d.year(), d.month())
-    const title = `${locale.monthNames[d.month()]} ${d.year()}`
-
-    return (
-        <div className='p-3'>
-            <div className='mb-2 flex items-center justify-between'>
-                <span className='text-sm font-medium'>{title}</span>
-                <div className='flex'>
-                    <Button variant='ghost' size='icon-sm' onClick={goToPrevMonth} className='h-6 w-6'>
-                        <HugeiconsIcon icon={ArrowLeft01Icon} size={12} />
-                    </Button>
-                    <Button variant='ghost' size='icon-sm' onClick={goToNextMonth} className='h-6 w-6'>
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
-                    </Button>
-                </div>
-            </div>
-            <div className='grid grid-cols-7 text-center text-[10px] text-muted-foreground'>
-                {locale.weekdays.map((day) => (
-                    <div key={day} className='py-0.5'>
-                        {day}
-                    </div>
-                ))}
-            </div>
-            {weeks.map((week, wi) => (
-                <div key={wi} className='grid grid-cols-7 text-center text-[11px]'>
-                    {week.map((date, di) => {
-                        const isCurrentMonth = isSameMonth(date, currentDate)
-                        const isTodayDate = isToday(date)
-                        return (
-                            <div
-                                key={di}
-                                className={cn(
-                                    'flex h-5 w-5 items-center justify-center rounded-full mx-auto',
-                                    !isCurrentMonth && 'text-muted-foreground/40',
-                                    isTodayDate && 'bg-primary text-primary-foreground font-semibold',
-                                )}>
-                                {date.getDate()}
-                            </div>
-                        )
-                    })}
-                </div>
-            ))}
-        </div>
-    )
+    children?: ReactNode
 }
 
 type GroupFormState = {
@@ -75,89 +34,37 @@ type GroupFormState = {
     group?: CalendarGroup
 } | null
 
-type GroupContextMenuState = {
-    x: number
-    y: number
-    group: CalendarGroup
-} | null
-
-const GroupContextMenu: FC<{ menu: GroupContextMenuState; onClose: () => void; onEdit: (group: CalendarGroup) => void; onDelete: (group: CalendarGroup) => void }> = ({
-    menu,
-    onClose,
-    onEdit,
-    onDelete,
-}) => {
-    const { locale } = useCalendar()
-    const ref = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        if (!menu) return
-        const handleClickOutside = (e: globalThis.MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-        }
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose()
-        }
-        document.addEventListener('mousedown', handleClickOutside)
-        document.addEventListener('keydown', handleEscape)
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside)
-            document.removeEventListener('keydown', handleEscape)
-        }
-    }, [menu, onClose])
-
-    if (!menu) return null
-
-    return (
-        <div
-            ref={ref}
-            role='menu'
-            className='fixed z-50 min-w-[140px] rounded-xs border bg-popover p-1 shadow-lg'
-            style={{
-                left: `${Math.min(menu.x, window.innerWidth - 160)}px`,
-                top: `${Math.min(menu.y, window.innerHeight - 100)}px`,
-            }}>
-            <button
-                role='menuitem'
-                className='flex w-full items-center rounded-xs px-2 py-1.5 text-sm hover:bg-accent'
-                onClick={() => {
-                    onEdit(menu.group)
-                    onClose()
-                }}>
-                {locale.editGroup}
-            </button>
-            <button
-                role='menuitem'
-                className='flex w-full items-center rounded-xs px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10'
-                onClick={() => {
-                    onDelete(menu.group)
-                    onClose()
-                }}>
-                {locale.deleteGroup}
-            </button>
-        </div>
-    )
-}
+const DEFAULT_GROUP_COLOR = EVENT_COLORS[5]
 
 export const CalendarSidebar: FC<CalendarSidebarProps> = ({ className, children }) => {
     const { groups, locale, toggleGroupVisibility, createGroup, updateGroup, deleteGroup } = useCalendar()
 
+    const listRef = useRef<HTMLDivElement>(null)
+    const addButtonRef = useRef<HTMLButtonElement>(null)
+    const restoreFocusGroupIdRef = useRef<string | null>(null)
+
     const [formState, setFormState] = useState<GroupFormState>(null)
     const [formName, setFormName] = useState('')
-    const [formColor, setFormColor] = useState<EventColor>(EVENT_COLORS[5])
-    const [contextMenu, setContextMenu] = useState<GroupContextMenuState>(null)
+    const [formColor, setFormColor] = useState<string>(DEFAULT_GROUP_COLOR)
     const [deleteTarget, setDeleteTarget] = useState<CalendarGroup | null>(null)
 
     const handleOpenCreate = () => {
+        restoreFocusGroupIdRef.current = null
         setFormState({ mode: 'create' })
         setFormName('')
-        setFormColor(EVENT_COLORS[5])
+        setFormColor(DEFAULT_GROUP_COLOR)
     }
 
     const handleOpenEdit = (group: CalendarGroup) => {
+        restoreFocusGroupIdRef.current = group.id
         setFormState({ mode: 'edit', group })
         setFormName(group.name)
-        setFormColor(group.color as EventColor)
+        setFormColor(group.color)
+    }
+
+    const handleOpenDelete = (group: CalendarGroup) => {
+        restoreFocusGroupIdRef.current = group.id
+        setDeleteTarget(group)
     }
 
     const handleFormSubmit = () => {
@@ -179,91 +86,83 @@ export const CalendarSidebar: FC<CalendarSidebarProps> = ({ className, children 
         }
     }
 
-    const handleContextMenu = (e: MouseEvent, group: CalendarGroup) => {
+    const handleNameKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key !== 'Enter') return
+        if (e.nativeEvent.isComposing) return
+        handleFormSubmit()
+    }
+
+    const handleCloseAutoFocus = (e: Event) => {
         e.preventDefault()
-        setContextMenu({ x: e.clientX, y: e.clientY, group })
+        const groupId = restoreFocusGroupIdRef.current
+        const row = groupId ? listRef.current?.querySelector<HTMLElement>(`[data-group-id="${CSS.escape(groupId)}"]`) : null
+        ;(row ?? addButtonRef.current)?.focus()
     }
 
     return (
-        <div className={cn('flex w-56 shrink-0 flex-col border-r', className)}>
-            <CalendarMini />
-            <Separator />
-            <ScrollArea className='flex-1 p-3'>
-                <div className='mb-2 flex items-center justify-between'>
-                    <span className='text-xs font-medium text-muted-foreground'>{locale.group}</span>
-                    <Button variant='ghost' size='icon-sm' className='h-5 w-5' onClick={handleOpenCreate}>
-                        <HugeiconsIcon icon={Add01Icon} size={12} />
+        <div className={cn('flex min-h-0 shrink-0 flex-col bg-sidebar text-sidebar-foreground', className)}>
+            <CalendarMiniMonth />
+            <div className='flex min-h-0 flex-1 flex-col'>
+                <div className='flex h-8 shrink-0 items-center justify-between ps-3 pe-1'>
+                    <h2 className='text-2xs font-medium tracking-[0.025em] text-muted-foreground uppercase'>{locale.group}</h2>
+                    <Button ref={addButtonRef} variant='ghost' size='icon-xs' aria-label={locale.newGroup} onClick={handleOpenCreate}>
+                        <HugeiconsIcon icon={Add01Icon} aria-hidden='true' />
                     </Button>
                 </div>
-                <div className='space-y-1'>
-                    {groups.map((group) => (
-                        <button
-                            key={group.id}
-                            role='checkbox'
-                            aria-checked={group.visible}
-                            aria-label={group.name}
-                            onClick={() => toggleGroupVisibility(group.id)}
-                            onContextMenu={(e) => handleContextMenu(e, group)}
-                            className='flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm hover:bg-accent'>
-                            <div
-                                className={cn(
-                                    'flex size-4 shrink-0 items-center justify-center rounded-xs',
-                                    group.visible ? `${group.color} text-white` : 'border border-border',
-                                )}>
-                                {group.visible && <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} />}
-                            </div>
-                            <span className='truncate'>{group.name}</span>
-                        </button>
-                    ))}
+                <div ref={listRef} className='min-h-0 flex-1 overflow-x-hidden overflow-y-auto'>
+                    <div className='flex flex-col pb-2'>
+                        {groups.map((group) => (
+                            <CalendarGroupRow
+                                key={group.id}
+                                group={group}
+                                onToggle={toggleGroupVisibility}
+                                onEdit={handleOpenEdit}
+                                onDelete={handleOpenDelete}
+                            />
+                        ))}
+                    </div>
                 </div>
-            </ScrollArea>
-
-            <GroupContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} onEdit={handleOpenEdit} onDelete={setDeleteTarget} />
+            </div>
 
             <Dialog open={formState !== null} onOpenChange={(open) => !open && setFormState(null)}>
-                <DialogContent className='sm:max-w-sm'>
+                <DialogContent className='max-w-sm' aria-describedby={undefined} onCloseAutoFocus={handleCloseAutoFocus}>
                     <DialogHeader>
                         <DialogTitle>{formState?.mode === 'edit' ? locale.editGroup : locale.newGroup}</DialogTitle>
                     </DialogHeader>
-                    <div className='grid gap-4 py-2'>
-                        <div className='grid gap-2'>
-                            <Input
-                                value={formName}
-                                onChange={(e) => setFormName(e.target.value)}
-                                placeholder={locale.groupName}
-                                autoFocus
-                                onKeyDown={(e) => e.key === 'Enter' && handleFormSubmit()}
-                            />
-                        </div>
-                        <div className='grid gap-2'>
-                            <ColorPicker value={formColor} onChange={setFormColor} label={locale.colorPicker} />
-                        </div>
+                    <div className='grid gap-4 p-4'>
+                        <Input
+                            value={formName}
+                            onChange={(e) => setFormName(e.target.value)}
+                            placeholder={locale.groupName}
+                            aria-label={locale.groupName}
+                            autoFocus
+                            onKeyDown={handleNameKeyDown}
+                        />
+                        <ColorPicker value={formColor} onChange={setFormColor} label={locale.colorPicker} />
                     </div>
                     <DialogFooter>
-                        <Button variant='outline' onClick={() => setFormState(null)}>
+                        <Button variant='ghost' size='sm' onClick={() => setFormState(null)}>
                             {locale.cancel}
                         </Button>
-                        <Button onClick={handleFormSubmit}>{locale.save}</Button>
+                        <Button size='sm' onClick={handleFormSubmit}>
+                            {locale.save}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className='sm:max-w-sm'>
-                    <DialogHeader>
-                        <DialogTitle>{locale.deleteGroupConfirmTitle}</DialogTitle>
-                        <DialogDescription>{locale.deleteGroupConfirmDescription}</DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button variant='outline' onClick={() => setDeleteTarget(null)}>
-                            {locale.cancel}
-                        </Button>
-                        <Button variant='destructive' onClick={handleConfirmDelete}>
-                            {locale.delete}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+                <AlertDialogContent className='max-w-sm' onCloseAutoFocus={handleCloseAutoFocus}>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{locale.deleteGroupConfirmTitle}</AlertDialogTitle>
+                        <AlertDialogDescription>{locale.deleteGroupConfirmDescription}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{locale.cancel}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmDelete}>{locale.delete}</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {children}
         </div>

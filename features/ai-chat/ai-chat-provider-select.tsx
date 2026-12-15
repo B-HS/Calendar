@@ -1,48 +1,51 @@
 'use client'
 
-import { ArrowDown01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { type FC, useState } from 'react'
+import { Button } from '@sharpening/shadcn/components/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+} from '@sharpening/shadcn/components/dropdown-menu'
+import type { FC } from 'react'
 import type { AiProvider } from '@/entities/ai/types'
 import { AI_LABEL } from '@/shared/constant/ai'
-import { Button } from '@/shared/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import { cn } from '@/shared/lib/utils'
 
 type AiChatProviderSelectProps = {
     providers: AiProvider[]
     selected: string
     onSelect: (provider: string) => void
+    className?: string
 }
 
-export const AiChatProviderSelect: FC<AiChatProviderSelectProps> = ({ providers, selected, onSelect }) => {
-    const [isOpen, setIsOpen] = useState(false)
-
-    const handleSelect = (provider: string) => {
-        onSelect(provider)
-        setIsOpen(false)
-    }
-
+export const AiChatProviderSelect: FC<AiChatProviderSelectProps> = ({ providers, selected, onSelect, className }) => {
     const selectedLabel = providers.find((provider) => provider.provider === selected)?.displayName ?? selected
 
     return (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-                <Button variant='outline' size='xs' aria-label={AI_LABEL.provider}>
-                    {selectedLabel}
-                    <HugeiconsIcon icon={ArrowDown01Icon} size={12} />
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant='ghost'
+                    size='bar-sm'
+                    aria-label={AI_LABEL.provider}
+                    className={cn('max-w-40 min-w-0 justify-between gap-1', className)}>
+                    <span className='truncate leading-normal'>{selectedLabel}</span>
+                    <HugeiconsIcon icon={ArrowDown01Icon} className='size-3 text-muted-foreground' />
                 </Button>
-            </PopoverTrigger>
-            <PopoverContent align='end' className='w-40 gap-0.5 p-1'>
-                {providers.map((item) => (
-                    <button
-                        key={item.provider}
-                        onClick={() => handleSelect(item.provider)}
-                        className='flex w-full items-center justify-between px-2 py-1.5 text-sm hover:bg-accent'>
-                        {item.displayName}
-                        {item.provider === selected && <HugeiconsIcon icon={Tick02Icon} size={12} />}
-                    </button>
-                ))}
-            </PopoverContent>
-        </Popover>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start' className='w-40'>
+                <DropdownMenuRadioGroup value={selected} onValueChange={onSelect}>
+                    {providers.map((item) => (
+                        <DropdownMenuRadioItem key={item.provider} value={item.provider}>
+                            <span className='truncate leading-normal'>{item.displayName}</span>
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }

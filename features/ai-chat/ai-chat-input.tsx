@@ -2,9 +2,10 @@
 
 import { SentIcon, StopIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { type FC, type KeyboardEvent, useState } from 'react'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Textarea } from '@sharpening/shadcn/components/textarea'
+import { type FC, type FormEvent, type KeyboardEvent, useState } from 'react'
 import { AI_LABEL } from '@/shared/constant/ai'
-import { Button } from '@/shared/ui/button'
 
 type AiChatInputProps = {
     isStreaming: boolean
@@ -22,33 +23,42 @@ export const AiChatInput: FC<AiChatInputProps> = ({ isStreaming, onSend, onCance
         setValue('')
     }
 
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        submit()
+    }
+
     const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault()
-            submit()
-        }
+        if (event.key !== 'Enter' || event.shiftKey) return
+        if (event.nativeEvent.isComposing) return
+        event.preventDefault()
+        submit()
     }
 
     return (
-        <div className='flex items-end gap-2 border-t p-2'>
-            <textarea
+        <form onSubmit={handleSubmit} className='flex shrink-0 flex-col gap-2 border-t border-border bg-card p-3'>
+            <Textarea
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
                 onKeyDown={handleKeyDown}
-                rows={1}
+                rows={2}
                 placeholder={AI_LABEL.placeholder}
                 aria-label={AI_LABEL.placeholder}
-                className='max-h-32 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none'
+                className='field-sizing-content max-h-32 min-h-16 w-full resize-none'
             />
-            {isStreaming ? (
-                <Button variant='outline' size='icon-sm' onClick={onCancel} aria-label={AI_LABEL.stop}>
-                    <HugeiconsIcon icon={StopIcon} size={16} />
-                </Button>
-            ) : (
-                <Button size='icon-sm' onClick={submit} disabled={!value.trim()} aria-label={AI_LABEL.send}>
-                    <HugeiconsIcon icon={SentIcon} size={16} />
-                </Button>
-            )}
-        </div>
+            <div className='flex items-center justify-end'>
+                {isStreaming ? (
+                    <Button type='button' variant='outline' onClick={onCancel}>
+                        <HugeiconsIcon icon={StopIcon} />
+                        {AI_LABEL.stop}
+                    </Button>
+                ) : (
+                    <Button type='submit' variant='signal' disabled={!value.trim()}>
+                        {AI_LABEL.send}
+                        <HugeiconsIcon icon={SentIcon} />
+                    </Button>
+                )}
+            </div>
+        </form>
     )
 }

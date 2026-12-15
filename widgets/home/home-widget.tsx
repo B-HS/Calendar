@@ -1,92 +1,71 @@
 'use client'
 
-import { useSession } from '@/shared/lib/auth-client'
-import { ko } from '@/shared/lib/i18n'
-import { FADE_UP, MOTION_DURATION, STAGGER } from '@/shared/constant/motion'
-import { HOME_FEATURES } from '@/shared/constant/marketing'
-import { Button } from '@/shared/ui/button'
-import { motion } from 'framer-motion'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Typography } from '@sharpening/shadcn/components/typography'
 import Link from 'next/link'
 import type { FC } from 'react'
-
-const fadeUp = FADE_UP
-const stagger = STAGGER
+import { APP_NAME } from '@/shared/constant/app'
+import { HOME_FEATURES } from '@/shared/constant/marketing'
+import { useSession } from '@/shared/lib/auth-client'
+import { ko } from '@/shared/lib/i18n'
 
 export const HomeWidget: FC = () => {
     const { data: session } = useSession()
     const authHref = session ? '/calendar' : '/login'
 
     return (
-        <div className='min-h-screen bg-background'>
-            <nav className='fixed top-0 z-50 w-full border-b bg-background/80 backdrop-blur-sm'>
-                <div className='mx-auto flex h-14 max-w-5xl items-center justify-between px-6'>
-                    <Link href='/' className='text-lg font-bold tracking-tight'>
-                        bcalendar
-                    </Link>
-                    <div className='flex items-center gap-4'>
-                        <Link href='/about' className='text-sm text-muted-foreground hover:text-foreground'>
-                            {ko.about}
-                        </Link>
-                        <Button asChild variant='ghost' size='sm'>
-                            <Link href={authHref}>{ko.getStarted}</Link>
+        <div className='flex min-h-dvh flex-col bg-background'>
+            <header
+                data-sticky-chrome='header'
+                className='sticky top-0 z-30 flex h-header-mobile items-stretch border-b border-border bg-sidebar md:h-header'>
+                <Link
+                    href='/'
+                    className='flex items-center ps-3 pe-3 text-sm font-semibold tracking-tight outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring md:ps-4'>
+                    {APP_NAME}
+                </Link>
+                <nav className='ms-auto flex items-stretch'>
+                    <Button variant='ghost' size='bar-sm' asChild className='border-s border-border text-muted-foreground hover:text-foreground'>
+                        <Link href='/about'>{ko.about}</Link>
+                    </Button>
+                    <Button variant='ghost' size='bar-sm' asChild className='border-s border-border'>
+                        <Link href={authHref}>{ko.getStarted}</Link>
+                    </Button>
+                </nav>
+            </header>
+
+            <main className='flex-1'>
+                <section className='flex min-h-[calc(100dvh-2.5rem)] flex-col items-center justify-center gap-4 border-b border-border px-6 text-center md:min-h-[calc(100dvh-2.75rem)]'>
+                    <Typography variant='eyebrow'>CalDAV · ICS · 오픈 스탠다드</Typography>
+                    <Typography variant='display' className='max-w-2xl'>
+                        당신의 시간을
+                        <br />
+                        <span className='text-signal'>깔끔하게</span>
+                    </Typography>
+                    <p className='max-w-md text-sm text-muted-foreground'>
+                        드래그로 일정을 옮기고, 늘리고, 관리하세요. CalDAV로 어디서든 동기화됩니다.
+                    </p>
+                    <div className='mt-2 flex flex-col gap-2 sm:flex-row'>
+                        <Button asChild size='lg'>
+                            <Link href={authHref}>{ko.startFree}</Link>
+                        </Button>
+                        <Button asChild variant='outline' size='lg'>
+                            <Link href='/about'>{ko.learnMore}</Link>
                         </Button>
                     </div>
-                </div>
-            </nav>
+                </section>
 
-            <motion.section
-                variants={stagger}
-                initial='initial'
-                animate='animate'
-                className='flex min-h-screen flex-col items-center justify-center px-6 text-center'>
-                <motion.p variants={fadeUp} transition={{ duration: MOTION_DURATION }} className='text-sm font-medium text-muted-foreground'>
-                    CalDAV · ICS · 오픈 스탠다드
-                </motion.p>
-                <motion.h1
-                    variants={fadeUp}
-                    transition={{ duration: MOTION_DURATION }}
-                    className='mt-4 max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl'>
-                    당신의 시간을
-                    <br />
-                    <span className='text-primary'>깔끔하게</span>
-                </motion.h1>
-                <motion.p variants={fadeUp} transition={{ duration: MOTION_DURATION }} className='mt-6 max-w-md text-lg text-muted-foreground'>
-                    드래그로 일정을 옮기고, 늘리고, 관리하세요. CalDAV로 어디서든 동기화됩니다.
-                </motion.p>
-                <motion.div variants={fadeUp} transition={{ duration: MOTION_DURATION }} className='mt-10 flex gap-3'>
-                    <Button asChild size='lg'>
-                        <Link href={authHref}>{ko.startFree}</Link>
-                    </Button>
-                    <Button asChild variant='outline' size='lg'>
-                        <Link href='/about'>{ko.learnMore}</Link>
-                    </Button>
-                </motion.div>
-            </motion.section>
-
-            <motion.section
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true, margin: '-100px' }}
-                transition={{ duration: 0.8 }}
-                className='mx-auto max-w-5xl px-6 pb-32'>
-                <div className='grid gap-8 sm:grid-cols-3'>
-                    {HOME_FEATURES.map((feature, i) => (
-                        <motion.div
-                            key={feature.title}
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: i * 0.1, duration: 0.5 }}
-                            className='rounded-xs border p-6'>
-                            <h3 className='font-semibold'>{feature.title}</h3>
-                            <p className='mt-2 text-sm text-muted-foreground'>{feature.desc}</p>
-                        </motion.div>
+                <section className='grid gap-px border-b border-border bg-border sm:grid-cols-3'>
+                    {HOME_FEATURES.map((feature) => (
+                        <div key={feature.title} className='flex flex-col gap-2 bg-card p-6'>
+                            <h2 className='text-sm font-semibold'>{feature.title}</h2>
+                            <p className='text-xs leading-relaxed text-muted-foreground'>{feature.desc}</p>
+                        </div>
                     ))}
-                </div>
-            </motion.section>
+                </section>
+            </main>
 
-            <footer className='border-t py-8 text-center text-xs text-muted-foreground'>
-                <p>&copy; 2026 bcalendar</p>
+            <footer className='flex h-sub-bar items-center justify-center text-2xs text-muted-foreground'>
+                <p>&copy; 2026 {APP_NAME}</p>
             </footer>
         </div>
     )

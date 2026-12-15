@@ -12,10 +12,11 @@ import {
     CALDAV_PROFILE_TYPE,
     CALDAV_PROXY_HOST,
 } from '@/shared/constant/caldav'
-import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
+import { Field } from '@sharpening/shadcn/components/field'
+import { Input } from '@sharpening/shadcn/components/input'
+import { Label } from '@sharpening/shadcn/components/label'
 import { type FC, useState } from 'react'
 
 import type { CalendarLocale } from '@/entities/calendar/types'
@@ -134,23 +135,30 @@ export const CaldavProfileDialog: FC<CaldavProfileDialogProps> = ({ open, onOpen
     const [description, setDescription] = useState('')
 
     const handleDownload = () => {
-        const xml = generateMobileconfig({ name, description, caldavUrl: proxiedCaldavUrl, username: CALDAV_DEFAULT_USERNAME, password: token, locale })
+        const xml = generateMobileconfig({
+            name,
+            description,
+            caldavUrl: proxiedCaldavUrl,
+            username: CALDAV_DEFAULT_USERNAME,
+            password: token,
+            locale,
+        })
         downloadFile(xml, `${name}.mobileconfig`, CALDAV_MIME_TYPE)
         onOpenChange(false)
     }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className='sm:max-w-md'>
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>{locale.saveCaldavProfile}</DialogTitle>
                 </DialogHeader>
-                <div className='grid gap-4 py-2'>
-                    <div className='grid gap-2'>
+                <div className='grid gap-4 p-4'>
+                    <Field>
                         <Label htmlFor='caldav-name'>{locale.calendarName}</Label>
                         <Input id='caldav-name' value={name} onChange={(e) => setName(e.target.value)} placeholder={CALDAV_DEFAULT_NAME} />
-                    </div>
-                    <div className='grid gap-2'>
+                    </Field>
+                    <Field>
                         <Label htmlFor='caldav-description'>{locale.description}</Label>
                         <Input
                             id='caldav-description'
@@ -158,21 +166,25 @@ export const CaldavProfileDialog: FC<CaldavProfileDialogProps> = ({ open, onOpen
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder={locale.calendarDescriptionOptional}
                         />
-                    </div>
-                    <div className='grid gap-2'>
-                        <Label className='text-muted-foreground'>{locale.serverAddress}</Label>
-                        <Input value={serverAddress} readOnly className='text-muted-foreground' />
-                    </div>
-                    <div className='grid gap-2'>
-                        <Label className='text-muted-foreground'>{locale.passwordToken}</Label>
-                        <Input value={token} readOnly className='text-muted-foreground font-mono text-xs' />
-                    </div>
+                    </Field>
+                    <Field>
+                        <Label htmlFor='caldav-server-address' className='text-muted-foreground'>
+                            {locale.serverAddress}
+                        </Label>
+                        <Input id='caldav-server-address' value={serverAddress} readOnly className='text-muted-foreground' />
+                    </Field>
+                    <Field>
+                        <Label htmlFor='caldav-token' className='text-muted-foreground'>
+                            {locale.passwordToken}
+                        </Label>
+                        <Input id='caldav-token' value={token} readOnly className='font-mono text-muted-foreground' />
+                    </Field>
                 </div>
                 <DialogFooter>
-                    <Button variant='outline' onClick={() => onOpenChange(false)}>
+                    <Button variant='ghost' size='sm' onClick={() => onOpenChange(false)}>
                         {locale.cancel}
                     </Button>
-                    <Button onClick={handleDownload} disabled={!name.trim()}>
+                    <Button size='sm' onClick={handleDownload} disabled={!name.trim()}>
                         {locale.save}
                     </Button>
                 </DialogFooter>

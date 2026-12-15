@@ -2,9 +2,9 @@
 
 import { AiChat02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { Toggle } from '@sharpening/shadcn/components/toggle'
 import type { FC } from 'react'
 import { AI_LABEL } from '@/shared/constant/ai'
-import { Button } from '@/shared/ui/button'
 
 type AiChatToggleProps = {
     isOpen: boolean
@@ -12,13 +12,12 @@ type AiChatToggleProps = {
 }
 
 export const AiChatToggle: FC<AiChatToggleProps> = ({ isOpen, onToggle }) => (
-    <Button
-        variant='ghost'
-        size='icon-sm'
-        onClick={onToggle}
+    <Toggle
+        size='bar'
+        pressed={isOpen}
+        onPressedChange={() => onToggle()}
         aria-label={AI_LABEL.title}
-        aria-pressed={isOpen}
-        className={isOpen ? 'bg-muted text-foreground' : undefined}>
-        <HugeiconsIcon icon={AiChat02Icon} size={16} />
-    </Button>
+        className='w-10 border-s border-border px-0 text-foreground'>
+        <HugeiconsIcon icon={AiChat02Icon} aria-hidden='true' />
+    </Toggle>
 )

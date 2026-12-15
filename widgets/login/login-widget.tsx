@@ -1,50 +1,35 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import type { FC } from 'react'
-import { ko } from '@/shared/lib/i18n'
+import { Button } from '@sharpening/shadcn/components/button'
+import { useId, type FC } from 'react'
+import { APP_NAME } from '@/shared/constant/app'
 import { signIn } from '@/shared/lib/auth-client'
-import { FADE_UP } from '@/shared/constant/motion'
-import { Button } from '@/shared/ui/button'
+import { ko } from '@/shared/lib/i18n'
 
 export const LoginWidget: FC = () => {
+    const headingId = useId()
     const getCallbackURL = () => `${window.location.origin}/calendar`
     const handleGitHub = () => signIn.social({ provider: 'github', callbackURL: getCallbackURL() })
     const handleGoogle = () => signIn.social({ provider: 'google', callbackURL: getCallbackURL() })
 
     return (
-        <div className='flex min-h-screen items-center justify-center bg-background'>
-            <motion.div
-                initial={FADE_UP.initial}
-                animate={FADE_UP.animate}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-                className='w-full max-w-sm space-y-8 px-4'>
-                <div className='text-center'>
-                    <motion.h1
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                        className='text-2xl font-bold tracking-tight'>
-                        bcalendar
-                    </motion.h1>
-                    <motion.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.3 }}
-                        className='mt-2 text-sm text-muted-foreground'>
-                        {ko.loginDescription}
-                    </motion.p>
+        <main className='grid min-h-dvh place-items-center bg-background p-4'>
+            <section aria-labelledby={headingId} className='w-full max-w-sm border border-border bg-card'>
+                <div className='flex h-10 items-center border-b border-border px-4'>
+                    <h1 id={headingId} className='text-sm font-semibold'>
+                        {APP_NAME}
+                    </h1>
                 </div>
-
-                <motion.div initial={FADE_UP.initial} animate={FADE_UP.animate} transition={{ delay: 0.4 }} className='space-y-3'>
-                    <Button variant='outline' className='w-full justify-center gap-2' onClick={handleGitHub}>
-                        <svg viewBox='0 0 16 16' fill='currentColor' className='h-4 w-4'>
+                <div className='flex flex-col gap-3 p-4'>
+                    <p className='text-xs text-muted-foreground'>{ko.loginDescription}</p>
+                    <Button variant='outline' size='lg' className='w-full' onClick={handleGitHub}>
+                        <svg viewBox='0 0 16 16' fill='currentColor' className='size-4' aria-hidden='true'>
                             <path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z' />
                         </svg>
                         {ko.loginWithGithub}
                     </Button>
-                    <Button variant='outline' className='w-full justify-center gap-2' onClick={handleGoogle}>
-                        <svg viewBox='0 0 24 24' className='h-4 w-4'>
+                    <Button variant='outline' size='lg' className='w-full' onClick={handleGoogle}>
+                        <svg viewBox='0 0 24 24' className='size-4' aria-hidden='true'>
                             <path
                                 fill='#4285F4'
                                 d='M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z'
@@ -64,8 +49,8 @@ export const LoginWidget: FC = () => {
                         </svg>
                         {ko.loginWithGoogle}
                     </Button>
-                </motion.div>
-            </motion.div>
-        </div>
+                </div>
+            </section>
+        </main>
     )
 }
