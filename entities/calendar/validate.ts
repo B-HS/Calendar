@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import type { CalendarLocale } from './types'
 
 export { EVENT_COLORS, type EventColor } from '@/shared/constant/color'
 
@@ -40,6 +41,24 @@ export const eventFormSchema = z
     )
 
 export type EventFormInput = z.infer<typeof eventFormSchema>
+
+const toEventFormErrorMessage = (issue: z.core.$ZodIssue, locale: CalendarLocale) => {
+    const field = issue.path[0]
+    if (issue.code === 'too_big') return locale.maxLengthExceeded(Number(issue.maximum))
+    if (issue.code === 'too_small' && field === 'title') return locale.titleRequired
+    if (issue.code === 'invalid_format' && (field === 'startDate' || field === 'endDate')) return locale.invalidDate
+    if (issue.code === 'invalid_format' && (field === 'startTime' || field === 'endTime')) return locale.invalidTime
+    if (issue.code === 'custom' && field === 'endDate') return locale.endDateBeforeStartDate
+    if (issue.code === 'custom' && field === 'endTime') return locale.endTimeBeforeStartTime
+    return locale.invalidValue
+}
+
+export const getEventFormErrors = (issues: readonly z.core.$ZodIssue[], locale: CalendarLocale) =>
+    issues.reduce<Record<string, string>>((errors, issue) => {
+        const field = issue.path[0]
+        if (typeof field !== 'string' || field in errors) return errors
+        return { ...errors, [field]: toEventFormErrorMessage(issue, locale) }
+    }, {})
 
 export const groupFormSchema = z.object({
     name: z.string().min(1).max(50),

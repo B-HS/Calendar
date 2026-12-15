@@ -160,6 +160,13 @@ export type CalendarLocale = {
     calendarGrid: string
     resizeStart: string
     resizeEnd: string
+    titleRequired: string
+    maxLengthExceeded: (max: number) => string
+    invalidDate: string
+    invalidTime: string
+    endDateBeforeStartDate: string
+    endTimeBeforeStartTime: string
+    invalidValue: string
 }
 
 export type CalendarEventResponse = {

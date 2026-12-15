@@ -76,6 +76,13 @@ export const ko: CalendarLocale = {
     calendarGrid: '월간 달력',
     resizeStart: '시작일 조절',
     resizeEnd: '종료일 조절',
+    titleRequired: '제목을 입력하세요.',
+    maxLengthExceeded: (max: number) => `${max}자 이하로 입력하세요.`,
+    invalidDate: '날짜를 올바르게 입력하세요.',
+    invalidTime: '시간을 올바르게 입력하세요.',
+    endDateBeforeStartDate: '종료일은 시작일과 같거나 이후여야 합니다.',
+    endTimeBeforeStartTime: '종료 시간은 시작 시간보다 늦어야 합니다.',
+    invalidValue: '입력값을 확인하세요.',
 }
 
 export const en: CalendarLocale = {
@@ -154,6 +161,13 @@ export const en: CalendarLocale = {
     calendarGrid: 'Monthly calendar',
     resizeStart: 'Resize start',
     resizeEnd: 'Resize end',
+    titleRequired: 'Enter a title.',
+    maxLengthExceeded: (max: number) => `Use ${max} characters or fewer.`,
+    invalidDate: 'Enter a valid date.',
+    invalidTime: 'Enter a valid time.',
+    endDateBeforeStartDate: 'End date must be on or after the start date.',
+    endTimeBeforeStartTime: 'End time must be after the start time.',
+    invalidValue: 'Check this value.',
 }
 
 export const ja: CalendarLocale = {
@@ -232,6 +246,13 @@ export const ja: CalendarLocale = {
     calendarGrid: '月間カレンダー',
     resizeStart: '開始日を調整',
     resizeEnd: '終了日を調整',
+    titleRequired: 'タイトルを入力してください。',
+    maxLengthExceeded: (max: number) => `${max}文字以内で入力してください。`,
+    invalidDate: '正しい日付を入力してください。',
+    invalidTime: '正しい時間を入力してください。',
+    endDateBeforeStartDate: '終了日は開始日以降にしてください。',
+    endTimeBeforeStartTime: '終了時間は開始時間より後にしてください。',
+    invalidValue: '入力値を確認してください。',
 }
 
 export const locales = { ko, en, ja } as const

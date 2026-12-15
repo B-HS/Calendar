@@ -33,6 +33,10 @@ describe('i18n locales', () => {
         expect(ja.more(3)).toBe('他3件')
     })
 
+    test.each(localeEntries)('%s locale의 maxLengthExceeded 가 최대 길이를 담은 문구를 반환한다', (_: string, locale: CalendarLocale) => {
+        expect(locale.maxLengthExceeded(100)).toContain('100')
+    })
+
     test('모든 locale의 문자열 키가 비어있지 않다', () => {
         for (const [name, locale] of localeEntries) {
             for (const [key, value] of Object.entries(locale)) {

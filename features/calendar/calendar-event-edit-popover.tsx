@@ -8,7 +8,7 @@ import { Popover, PopoverContent } from '@sharpening/shadcn/components/popover'
 import { RadioGroup } from '@sharpening/shadcn/components/radio-group'
 import { Textarea } from '@sharpening/shadcn/components/textarea'
 import { type FC, type KeyboardEvent, useState } from 'react'
-import { eventFormSchema } from '@/entities/calendar/validate'
+import { eventFormSchema, getEventFormErrors } from '@/entities/calendar/validate'
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
 import { createPointerVirtualRef } from '@/shared/lib/utils'
@@ -57,12 +57,7 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
 
         const result = eventFormSchema.safeParse(data)
         if (!result.success) {
-            const fieldErrors: Record<string, string> = {}
-            for (const issue of result.error.issues) {
-                const path = issue.path?.[0]
-                if (path) fieldErrors[String(path)] = issue.message
-            }
-            setErrors(fieldErrors)
+            setErrors(getEventFormErrors(result.error.issues, locale))
             return
         }
 
@@ -102,23 +97,44 @@ const CalendarEventEditPopoverInner: FC<{ event: CalendarEvent; anchor: { x: num
                         <FieldError>{errors.title}</FieldError>
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor='edit-description'>{locale.description}</FieldLabel>
+                        <FieldLabel htmlFor='edit-description' data-invalid={Boolean(errors.description)}>
+                            {locale.description}
+                        </FieldLabel>
                         <Textarea
                             id='edit-description'
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             rows={2}
                             className='min-h-16 resize-none'
+                            aria-invalid={Boolean(errors.description)}
                         />
+                        <FieldError>{errors.description}</FieldError>
                     </Field>
                     <Field>
-                        <FieldLabel htmlFor='edit-location'>{locale.location}</FieldLabel>
-                        <Input id='edit-location' value={location} onChange={(e) => setLocation(e.target.value)} />
+                        <FieldLabel htmlFor='edit-location' data-invalid={Boolean(errors.location)}>
+                            {locale.location}
+                        </FieldLabel>
+                        <Input
+                            id='edit-location'
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            aria-invalid={Boolean(errors.location)}
+                        />
+                        <FieldError>{errors.location}</FieldError>
                     </Field>
                     <div className='grid grid-cols-2 gap-2'>
                         <Field>
-                            <FieldLabel htmlFor='edit-start'>{locale.startDate}</FieldLabel>
-                            <Input id='edit-start' type='date' value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                            <FieldLabel htmlFor='edit-start' data-invalid={Boolean(errors.startDate)}>
+                                {locale.startDate}
+                            </FieldLabel>
+                            <Input
+                                id='edit-start'
+                                type='date'
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                aria-invalid={Boolean(errors.startDate)}
+                            />
+                            <FieldError>{errors.startDate}</FieldError>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor='edit-end' data-invalid={Boolean(errors.endDate)}>

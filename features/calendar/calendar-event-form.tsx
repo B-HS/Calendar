@@ -10,7 +10,7 @@ import { Label } from '@sharpening/shadcn/components/label'
 import { NativeSelect } from '@sharpening/shadcn/components/native-select'
 import { Textarea } from '@sharpening/shadcn/components/textarea'
 import { type FC, useState } from 'react'
-import { eventFormSchema } from '@/entities/calendar/validate'
+import { eventFormSchema, getEventFormErrors } from '@/entities/calendar/validate'
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'
 import { ColorPicker } from '@/shared/ui/color-picker'
@@ -71,12 +71,7 @@ const CalendarEventFormInner: FC<CalendarEventFormInnerProps> = ({ onOpenChange,
 
         const result = eventFormSchema.safeParse(data)
         if (!result.success) {
-            const fieldErrors: Record<string, string> = {}
-            for (const issue of result.error.issues) {
-                const path = issue.path?.[0]
-                if (path) fieldErrors[String(path)] = issue.message
-            }
-            setErrors(fieldErrors)
+            setErrors(getEventFormErrors(result.error.issues, locale))
             return
         }
 
@@ -110,19 +105,31 @@ const CalendarEventFormInner: FC<CalendarEventFormInnerProps> = ({ onOpenChange,
                     </Field>
 
                     <Field>
-                        <FieldLabel htmlFor='event-description'>{locale.description}</FieldLabel>
+                        <FieldLabel htmlFor='event-description' data-invalid={Boolean(errors.description)}>
+                            {locale.description}
+                        </FieldLabel>
                         <Textarea
                             id='event-description'
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             rows={2}
                             className='min-h-16 resize-none'
+                            aria-invalid={Boolean(errors.description)}
                         />
+                        <FieldError>{errors.description}</FieldError>
                     </Field>
 
                     <Field>
-                        <FieldLabel htmlFor='event-location'>{locale.location}</FieldLabel>
-                        <Input id='event-location' value={location} onChange={(e) => setLocation(e.target.value)} />
+                        <FieldLabel htmlFor='event-location' data-invalid={Boolean(errors.location)}>
+                            {locale.location}
+                        </FieldLabel>
+                        <Input
+                            id='event-location'
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            aria-invalid={Boolean(errors.location)}
+                        />
+                        <FieldError>{errors.location}</FieldError>
                     </Field>
 
                     <Label className='w-fit gap-2'>
@@ -132,8 +139,17 @@ const CalendarEventFormInner: FC<CalendarEventFormInnerProps> = ({ onOpenChange,
 
                     <div className='grid grid-cols-2 gap-3'>
                         <Field>
-                            <FieldLabel htmlFor='event-start'>{locale.startDate}</FieldLabel>
-                            <Input id='event-start' type='date' value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                            <FieldLabel htmlFor='event-start' data-invalid={Boolean(errors.startDate)}>
+                                {locale.startDate}
+                            </FieldLabel>
+                            <Input
+                                id='event-start'
+                                type='date'
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                aria-invalid={Boolean(errors.startDate)}
+                            />
+                            <FieldError>{errors.startDate}</FieldError>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor='event-end' data-invalid={Boolean(errors.endDate)}>
@@ -153,8 +169,17 @@ const CalendarEventFormInner: FC<CalendarEventFormInnerProps> = ({ onOpenChange,
                     {!isAllDay && (
                         <div className='grid grid-cols-2 gap-3'>
                             <Field>
-                                <FieldLabel htmlFor='event-start-time'>{locale.startTime}</FieldLabel>
-                                <Input id='event-start-time' type='time' value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                                <FieldLabel htmlFor='event-start-time' data-invalid={Boolean(errors.startTime)}>
+                                    {locale.startTime}
+                                </FieldLabel>
+                                <Input
+                                    id='event-start-time'
+                                    type='time'
+                                    value={startTime}
+                                    onChange={(e) => setStartTime(e.target.value)}
+                                    aria-invalid={Boolean(errors.startTime)}
+                                />
+                                <FieldError>{errors.startTime}</FieldError>
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor='event-end-time' data-invalid={Boolean(errors.endTime)}>
