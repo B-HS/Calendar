@@ -78,3 +78,14 @@
 - 2026-12-15 저녁: 사용자 지시("지금 재개")로 화면 묶음 워크플로를 이어서 실행. A · C1 · C2 와 통합 완료, 커밋.
 - 2026-12-15 밤: 정리(`6747406`) → 리뷰 반영(`43357f2`) → 화면 확인과 수정(`0274937`) → 결과 기록. 남은 것은 병합(j)과 QA 문서 4절의 결정 항목이다.
 - 2026-12-15 밤: 병합 · 운영 배포 확인 완료. 남은 것은 [quality-assurance/2026-12-15-sharpening-redesign.md](./quality-assurance/2026-12-15-sharpening-redesign.md) 4절의 결정 항목(R-1 ~ R-9)과 5절 테스트 부채, 실제 계정 · 실기기에서의 사용자 확인이다.
+
+## 작업 8 — 재디자인 후속 (결정 항목 반영, 2026-12-15 착수)
+
+> 지시: [docs/acknowledge/2026-12-14-sharpening-redesign.md](./acknowledge/2026-12-14-sharpening-redesign.md) 후속 지시 6번 · 결정 D-42 ~ D-48 · 브랜치 `feat/redesign-followups`
+> 기준선: `bunx tsc --noEmit` 오류 0 · `bun test` 109 pass · eslint 경고 3건(테스트 파일) · `bun run build` 통과 · 화면 측정 FAIL 0
+
+- [ ] a. 구현(Workflow): 그리드 · 폼 · 오류 화면(opus) — D-43 · D-44 · D-45 / AI · 셸(sonnet) — D-42 · D-46 · D-47
+- [ ] b. 리뷰(opus): 규칙 · 기능 회귀 · 마크다운 렌더링의 안전성
+- [ ] c. 화면 재측정: 측정 스크립트를 새 동작에 맞추고 전체 재측정, 최종 tsc · test · eslint · build
+- [ ] d. 결과 기록(검증 결과 문서 갱신, 측정 도구 보관본 갱신)
+- [ ] e. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인
