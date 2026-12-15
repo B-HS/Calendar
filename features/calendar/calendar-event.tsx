@@ -92,14 +92,12 @@ export const CalendarEventBar: FC<CalendarEventBarProps> = ({
                     onHoverChange={setIsOverResizeHandle}
                 />
             )}
-            {isStart && (
-                <span className='truncate'>
-                    {!event.isAllDay && event.startTime && (
-                        <span className='me-1 hidden text-muted-foreground min-[900px]:inline'>{event.startTime}</span>
-                    )}
-                    {event.title}
-                </span>
-            )}
+            <span className='truncate'>
+                {isStart && !event.isAllDay && event.startTime && (
+                    <span className='me-1 hidden text-muted-foreground min-[900px]:inline'>{event.startTime}</span>
+                )}
+                {event.title}
+            </span>
             {isEnd && (
                 <ResizeHandle
                     eventId={event.id}
