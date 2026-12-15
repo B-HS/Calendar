@@ -1,6 +1,6 @@
 # Sharpening 재디자인 (2026-12-14 ~ 2026-12-15)
 
-> 브랜치 `feat/sharpening-redesign`. 합의: [../acknowledge/2026-12-14-sharpening-redesign.md](../acknowledge/2026-12-14-sharpening-redesign.md). 변환 기준 예제는 mail 저장소다.
+> 브랜치 `feat/sharpening-redesign` → `vercel` 병합 · 운영 배포 완료(2026-12-15). 합의: [../acknowledge/2026-12-14-sharpening-redesign.md](../acknowledge/2026-12-14-sharpening-redesign.md). 변환 기준 예제는 mail 저장소다.
 
 ## 무엇을 했나
 
@@ -40,6 +40,10 @@
 | 화면 확인 | 기동 1 · 영역 3 · 최종 재측정 1 | opus · sonnet 혼합 |
 
 화면 묶음 단계 도중 사용량 한도로 멈춰 중간 상태를 커밋(`59ae92b`)하고 이어서 진행했다.
+
+## 병합
+
+작업 브랜치 push → Vercel 프리뷰 빌드 통과 확인 → `vercel` fast-forward push(`bcb792d..fb088c2`) → 운영 배포 성공과 로그인 화면의 `data-palette="neutral"` · `data-radius="micro"` 반영 확인. 프리뷰 주소는 Vercel 인증 뒤에 있어 화면 내용은 보지 못했고 빌드 성공만 확인했다.
 
 ## 최종 수치
 

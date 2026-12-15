@@ -69,7 +69,7 @@
 - [x] g. 리뷰(Sharpening 규칙 2 · 기능 회귀 2) → 반박 검증 → 반영: 지적 16건 중 확정 14건(major 4, minor 10) 전부 반영, 반박 2건. tsc 0 · test 109 pass · eslint 새 경고 0 · build 통과. 결정 D-35 ~ D-41
 - [x] h. 화면 확인: 모의 API + 개발 서버 + 헤드리스 Chromium, 폭 380 · 768 · 1024 · 1280 · 1920px x 라이트 · 다크. 검사 2,883건과 대표 장면 14개 FAIL 0(첫 실행 FAIL 83). 수정 커밋 `0274937`. tsc 0 · test 109 pass · eslint 경고 3건(기존) · build 통과
 - [x] i. 결과 기록: [history/2026-12-15-sharpening-redesign.md](./history/2026-12-15-sharpening-redesign.md), [quality-assurance/2026-12-15-sharpening-redesign.md](./quality-assurance/2026-12-15-sharpening-redesign.md)(남은 문제 R-1 ~ R-9, 테스트 부채), 측정 도구 [utils/sharpening-visual-qa/](./utils/sharpening-visual-qa/README.md)
-- [ ] j. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 확인 → `vercel` fast-forward 병합 · push → 운영 배포 확인(사용자 지시 4번)
+- [x] j. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 통과(GitHub 커밋 상태 success) → `vercel` fast-forward push(`bcb792d..fb088c2`, 커밋 9개) → 운영 배포 success, `https://calendar.gumyo.net/login` 200 과 `data-palette="neutral"` · `data-radius="micro"` 반영, 세션 없는 `/calendar` 는 `/login` 으로 307
 
 ### 작업 7 진행 로그
 
@@ -77,3 +77,4 @@
 - 2026-12-15: 결정 정리(`b579eeb`), 기반(`0c40353`). 화면 묶음 워크플로 도중 사용량 한도로 B · D · E 만 끝나고 A 는 일부, C1 · C2 는 시작 전에 멈췄다. 사용자 지시(지금까지 한 것은 작업 브랜치에 커밋만, 시작은 19시부터)에 따라 중간 상태를 커밋했다. 이 커밋은 tsc 오류 0 · `bun test` 109 pass 이지만 셸(`calendar-widget.tsx`)이 옛 배치라 `/calendar` 화면이 어긋난다(사이드바 폭 · 선을 셸이 넘기는 계약 K-A1 이 아직 반쪽). 빌드와 화면은 확인하지 않았다.
 - 2026-12-15 저녁: 사용자 지시("지금 재개")로 화면 묶음 워크플로를 이어서 실행. A · C1 · C2 와 통합 완료, 커밋.
 - 2026-12-15 밤: 정리(`6747406`) → 리뷰 반영(`43357f2`) → 화면 확인과 수정(`0274937`) → 결과 기록. 남은 것은 병합(j)과 QA 문서 4절의 결정 항목이다.
+- 2026-12-15 밤: 병합 · 운영 배포 확인 완료. 남은 것은 [quality-assurance/2026-12-15-sharpening-redesign.md](./quality-assurance/2026-12-15-sharpening-redesign.md) 4절의 결정 항목(R-1 ~ R-9)과 5절 테스트 부채, 실제 계정 · 실기기에서의 사용자 확인이다.
