@@ -2,7 +2,7 @@
 
 import { ArrowLeft01Icon, ArrowRight01Icon, Menu01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import dayjs from 'dayjs'
 import type { FC, ReactNode } from 'react'
 import { APP_NAME } from '@/shared/constant/app'

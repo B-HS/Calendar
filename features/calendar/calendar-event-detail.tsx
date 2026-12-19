@@ -2,7 +2,7 @@
 
 import { POINTER_POPOVER_OFFSET_PX } from '@/shared/constant/calendar'
 import { DATE_DISPLAY_FORMAT } from '@/shared/constant/date'
-import { Popover, PopoverContent } from '@sharpening/shadcn/components/popover'
+import { Popover, PopoverContent } from '@sharpening/core/components/popover'
 import dayjs from 'dayjs'
 import type { FC } from 'react'
 import type { CalendarEvent } from '@/entities/calendar/types'

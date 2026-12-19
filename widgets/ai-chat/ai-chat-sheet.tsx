@@ -1,6 +1,6 @@
 'use client'
 
-import { Sheet, SheetContent, SheetTitle } from '@sharpening/shadcn/components/sheet'
+import { Sheet, SheetContent, SheetTitle } from '@sharpening/core/components/sheet'
 import type { FC } from 'react'
 import { AiChatWidget } from '@/widgets/ai-chat/ai-chat-widget'
 import { AI_LABEL } from '@/shared/constant/ai'

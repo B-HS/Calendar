@@ -89,3 +89,13 @@
 - [x] c. 화면 재측정: 측정 스크립트를 새 동작에 맞추고 전체 재측정(3,056건과 대표 장면 25개 FAIL 0). tsc 0 · test 131 pass · eslint 경고 3건(기존) · build 통과
 - [x] d. 결과 기록: 검증 결과 문서 4절, 이력 문서 후속 절, 측정 도구 보관본 갱신
 - [x] e. 병합: 작업 브랜치 push → Vercel 프리뷰 빌드 통과 → `vercel` fast-forward push(`5f1a730..7179a64`, 커밋 5개) → 운영 배포 success, `https://calendar.gumyo.net/login` 200 · `/` 200 · 세션 없는 `/calendar` 는 `/login` 으로 307
+
+## 작업 9 — Sharpening 을 npm 패키지로 전환 (2026-12-19)
+
+> 지시: Sharpening 이 npm 에 게시됐으므로 `vendor/` tarball 대신 npm 에서 설치한다. 컴포넌트 패키지의 이름은 `@sharpening/shadcn` 에서 `@sharpening/core` 로 바뀌었다.
+
+- [x] a. 의존성: tarball 3개(`vendor/sharpening/`) 의존을 지우고 `@sharpening/core` · `@sharpening/css` · `@sharpening/scrollbar-toc` `0.3.0` 을 npm 에서 설치. `bun.lock` 은 `lockfileVersion` 1 그대로. tarball 파일 삭제
+- [x] b. import 경로 `@sharpening/shadcn/*` → `@sharpening/core/*`(코드 30개 파일, `app/globals.css` 의 테마 import 포함)
+- [x] c. `0.3.0` 의 `Table` · `CodeBlock` 은 가로 스크롤을 안쪽 `VirtualScroll` 뷰포트가 맡는다(쓰던 tarball 과 다른 파일은 `table.tsx` · `code-block.tsx` · `virtual-scroll.tsx` 3개). 말풍선의 표 · 코드 블록 가로 스크롤 테스트를 새 구조(`[data-slot="virtual-scroll-viewport"]`)에 맞춤
+- [x] d. 검증: `bunx tsc --noEmit` 오류 0 · `bun test` 131 pass · eslint 경고 3건(기존) · `bun run build` 통과
+- 확인하지 못한 것: AI 답변의 표 · 코드 블록 가로 스크롤 막대가 바뀐 모습을 브라우저에서 보지 않았다

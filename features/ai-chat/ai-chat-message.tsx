@@ -1,8 +1,8 @@
 'use client'
 
-import { Bubble } from '@sharpening/shadcn/components/bubble'
-import { Markdown } from '@sharpening/shadcn/components/markdown'
-import { Spinner } from '@sharpening/shadcn/components/spinner'
+import { Bubble } from '@sharpening/core/components/bubble'
+import { Markdown } from '@sharpening/core/components/markdown'
+import { Spinner } from '@sharpening/core/components/spinner'
 import type { FC } from 'react'
 import type { AiChatMessage as AiChatMessageType } from '@/entities/ai/types'
 import { AI_LABEL, AI_MARKDOWN_CLASS, AI_MARKDOWN_IMAGE_PATTERN } from '@/shared/constant/ai'

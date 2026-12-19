@@ -1,6 +1,6 @@
 'use client'
 
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
+import { Skeleton } from '@sharpening/core/components/skeleton'
 import type { FC } from 'react'
 import { DAYS_IN_WEEK, WEEKS_IN_GRID } from '@/shared/constant/calendar'
 import { cn } from '@/shared/lib/utils'

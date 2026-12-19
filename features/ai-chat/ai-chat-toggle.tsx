@@ -2,7 +2,7 @@
 
 import { AiChat02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Toggle } from '@sharpening/shadcn/components/toggle'
+import { Toggle } from '@sharpening/core/components/toggle'
 import type { FC } from 'react'
 import { AI_LABEL } from '@/shared/constant/ai'
 

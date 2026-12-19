@@ -9,7 +9,7 @@ import {
     ContextMenuLabel,
     ContextMenuSeparator,
     ContextMenuTrigger,
-} from '@sharpening/shadcn/components/context-menu'
+} from '@sharpening/core/components/context-menu'
 import { type FC, type MouseEvent, type ReactElement, useRef } from 'react'
 import type { CalendarEvent } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'

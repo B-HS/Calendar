@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import type { FC, PropsWithChildren } from 'react'
-import { Toaster } from '@sharpening/shadcn/components/toast'
-import { TooltipProvider } from '@sharpening/shadcn/components/tooltip'
+import { Toaster } from '@sharpening/core/components/toast'
+import { TooltipProvider } from '@sharpening/core/components/tooltip'
 import { ThemeProvider } from '@/shared/ui/theme-provider'
 import './globals.css'
 

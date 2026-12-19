@@ -11,10 +11,10 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@sharpening/shadcn/components/alert-dialog'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
-import { Input } from '@sharpening/shadcn/components/input'
+} from '@sharpening/core/components/alert-dialog'
+import { Button } from '@sharpening/core/components/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/core/components/dialog'
+import { Input } from '@sharpening/core/components/input'
 import { type FC, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import type { CalendarGroup } from '@/entities/calendar/types'
 import { CalendarGroupRow } from '@/features/calendar/calendar-group-row'

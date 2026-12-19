@@ -2,8 +2,8 @@
 
 import { SentIcon, StopIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Textarea } from '@sharpening/shadcn/components/textarea'
+import { Button } from '@sharpening/core/components/button'
+import { Textarea } from '@sharpening/core/components/textarea'
 import { type FC, type FormEvent, type KeyboardEvent, useState } from 'react'
 import { AI_LABEL } from '@/shared/constant/ai'
 

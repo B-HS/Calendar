@@ -130,9 +130,12 @@ describe('AiChatMessage 마크다운', () => {
     it('표와 코드 블록은 말풍선 안쪽에서 가로 스크롤된다', () => {
         const { container } = renderAssistant('| a | b |\n| --- | --- |\n| 1 | 2 |\n\n```ts\nconst a = 1\n```')
 
-        expect(container.querySelector('[data-slot="table-container"]')?.className).toContain('overflow-x-auto')
-        expect(container.querySelector('[data-slot="table-container"]')?.className).toContain('overflow-y-hidden')
-        expect(container.querySelector('pre')?.className).toContain('overflow-x-auto')
-        expect(container.querySelector('pre')?.className).toContain('overflow-y-hidden')
+        const tableViewport = container.querySelector('[data-slot="table-container"] [data-slot="virtual-scroll-viewport"]')
+        const codeViewport = container.querySelector('[data-slot="code-block"] [data-slot="virtual-scroll-viewport"]')
+
+        expect(tableViewport?.className).toContain('overflow-x-auto')
+        expect(tableViewport?.className).toContain('overflow-y-hidden')
+        expect(codeViewport?.className).toContain('overflow-x-auto')
+        expect(codeViewport?.className).toContain('overflow-y-hidden')
     })
 })

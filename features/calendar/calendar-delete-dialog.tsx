@@ -9,7 +9,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@sharpening/shadcn/components/alert-dialog'
+} from '@sharpening/core/components/alert-dialog'
 import type { FC } from 'react'
 import { useCalendar } from '@/shared/hooks/use-calendar'
 

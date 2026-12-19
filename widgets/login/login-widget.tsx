@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { useId, type FC } from 'react'
 import { APP_NAME } from '@/shared/constant/app'
 import { signIn } from '@/shared/lib/auth-client'

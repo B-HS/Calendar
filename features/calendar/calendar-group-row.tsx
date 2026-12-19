@@ -2,7 +2,7 @@
 
 import { Tick02Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@sharpening/shadcn/components/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@sharpening/core/components/context-menu'
 import type { FC } from 'react'
 import type { CalendarGroup } from '@/entities/calendar/types'
 import { useCalendar } from '@/shared/hooks/use-calendar'

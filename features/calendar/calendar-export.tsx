@@ -1,6 +1,6 @@
 'use client'
 
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { type FC, useState } from 'react'
 import { CaldavProfileDialog } from '@/features/calendar/caldav-profile-dialog'
 import { useCalendar } from '@/shared/hooks/use-calendar'

@@ -2,9 +2,9 @@
 
 import { AiChat02Icon, Cancel01Icon, Refresh01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Empty } from '@sharpening/shadcn/components/empty'
-import { Spinner } from '@sharpening/shadcn/components/spinner'
+import { Button } from '@sharpening/core/components/button'
+import { Empty } from '@sharpening/core/components/empty'
+import { Spinner } from '@sharpening/core/components/spinner'
 import { type FC, type PointerEvent, useEffect, useRef } from 'react'
 import type { AiChatMessage as AiChatMessageType, AiModel, AiProvider } from '@/entities/ai/types'
 import { AI_LABEL } from '@/shared/constant/ai'

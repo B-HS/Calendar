@@ -1,9 +1,9 @@
 'use client'
 
 import { DATE_DISPLAY_FORMAT } from '@/shared/constant/date'
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@sharpening/shadcn/components/drawer'
-import { Empty } from '@sharpening/shadcn/components/empty'
-import { Item } from '@sharpening/shadcn/components/item'
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@sharpening/core/components/drawer'
+import { Empty } from '@sharpening/core/components/empty'
+import { Item } from '@sharpening/core/components/item'
 import dayjs from 'dayjs'
 import type { FC } from 'react'
 

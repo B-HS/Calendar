@@ -1,7 +1,7 @@
 'use client'
 
 import type { FC } from 'react'
-import { RadioGroup } from '@sharpening/shadcn/components/radio-group'
+import { RadioGroup } from '@sharpening/core/components/radio-group'
 import { EVENT_COLOR_LABEL, EVENT_COLORS, isEventColor, type EventColor } from '@/shared/constant/color'
 import { SwatchRadioItem } from '@/shared/ui/swatch-radio-item'
 

@@ -1,7 +1,7 @@
 'use client'
 
-import { Button } from '@sharpening/shadcn/components/button'
-import { Typography } from '@sharpening/shadcn/components/typography'
+import { Button } from '@sharpening/core/components/button'
+import { Typography } from '@sharpening/core/components/typography'
 import Link from 'next/link'
 import type { FC } from 'react'
 import { APP_NAME } from '@/shared/constant/app'

@@ -12,11 +12,11 @@ import {
     CALDAV_PROFILE_TYPE,
     CALDAV_PROXY_HOST,
 } from '@/shared/constant/caldav'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
-import { Field } from '@sharpening/shadcn/components/field'
-import { Input } from '@sharpening/shadcn/components/input'
-import { Label } from '@sharpening/shadcn/components/label'
+import { Button } from '@sharpening/core/components/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/core/components/dialog'
+import { Field } from '@sharpening/core/components/field'
+import { Input } from '@sharpening/core/components/input'
+import { Label } from '@sharpening/core/components/label'
 import { type FC, useState } from 'react'
 
 import type { CalendarLocale } from '@/entities/calendar/types'
